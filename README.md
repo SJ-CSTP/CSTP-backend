@@ -4,7 +4,45 @@
 
 | 모듈 | 내용 |
 | --- | --- |
-| `api` | REST API 서버 |
+| `api` | REST API 서버(Java 21, Spring Boot 4.1, MySQL 8.4, Redis 7) |
 | `report` | 센터 양식 docx 생성(DB 를 모르는 라이브러리) |
 
-채점 워커는 [CSTP-judge](https://github.com/SJ-CSTP/CSTP-judge) 에 있다. Java 21 과 Docker 가 필요하다. `./gradlew build`
+채점 워커는 [CSTP-judge](https://github.com/SJ-CSTP/CSTP-judge) 에 있다.
+
+## 로컬에서 실행
+
+Java 21 과 Docker 가 필요하다.
+
+```bash
+cp .env.example .env        # 값을 채운다. 커밋하지 않는다
+docker compose up -d --wait # MySQL 13306, Redis 16379, S3 호환 저장소 19000(관리 화면 19001)
+SPRING_PROFILES_ACTIVE=local ./gradlew :api:bootRun
+```
+
+- API `http://localhost:8080/api`, 문서 `http://localhost:8080/swagger-ui.html`
+- 관리 포트 `http://localhost:18081/actuator/health`, `/actuator/prometheus`
+- DB 가 비어 있으면 계정 `tutor`, `tutee1`, `tutee2`, `tutee3`(비밀번호 `password`)과 팀 하나(초대코드 `C0DE24`)를 넣는다. 처음부터 다시 하려면 `docker compose down -v`.
+- 화면을 붙이려면 CSTP-frontend 의 `frontend` 에서 `npm run dev`(`/api` 를 8080 으로 넘긴다).
+
+## 검사
+
+```bash
+./gradlew build jacocoTestReport   # 통합 테스트가 MySQL, Redis 컨테이너를 한 번 띄운다
+```
+
+통합 테스트는 `IntegrationTest` 를 상속한다. 실제 HTTP 로 부르고, 시계는 `clock` 으로 옮긴다.
+
+## 설정
+
+운영 환경변수는 CSTP-frontend 의 `deploy/api/docker-compose.yml` 과 이름이 같다. 그 밖에 바꿀 수 있는 값은 `application.yml` 에 있다.
+
+| 프로필 | 포털 인증 기본값 | 접속 IP |
+| --- | --- | --- |
+| `local` | `mock` | 접속한 주소 |
+| `dev` | `mock` | nginx 가 붙인 `X-Forwarded-For` 의 마지막 값 |
+| `prod` | `sejong` | 위와 같음 |
+
+- `PORTAL_MODE` 로 바꾼다. `mock` 은 8자리 학번과 4자 이상 비밀번호면 통과하므로 `prod` 에서 고르면 서버가 시작하지 않는다.
+- **`sejong` 은 실제 포털에서 확인하지 않았다.** 공개 라이브러리 [sejong-portal-login](https://github.com/Chuseok22/sejong-portal-login) 의 흐름을 보고 만들어 가짜 서버로만 시험했다. 운영 전에 실제 계정으로 확인해야 한다. 특히 SSO 주소는 라이브러리와 달리 https 를 쓰고 인증서를 검증한다.
+- API 서버 포트(8080)는 nginx 를 거쳐서만 열어야 한다. 직접 열면 `X-Forwarded-For` 를 속여 횟수 제한을 피할 수 있다.
+- 학기와 이수 기준은 `semesters`, `programs`, `program_tracks`, `program_checklist_items` 테이블에서 고친다. 새 학기는 행을 추가한다.
