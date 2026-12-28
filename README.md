@@ -27,7 +27,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :api:bootRun
 ## 검사
 
 ```bash
-./gradlew build jacocoTestReport   # 통합 테스트가 MySQL, Redis 컨테이너를 한 번 띄운다
+./gradlew build jacocoTestReport   # 통합 테스트가 MySQL, Redis, S3 호환 저장소 컨테이너를 한 번 띄운다
 ```
 
 통합 테스트는 `IntegrationTest` 를 상속한다. 실제 HTTP 로 부르고, 시계는 `clock` 으로 옮긴다.
@@ -46,3 +46,5 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :api:bootRun
 - **`sejong` 은 실제 포털에서 확인하지 않았다.** 공개 라이브러리 [sejong-portal-login](https://github.com/Chuseok22/sejong-portal-login) 의 흐름을 보고 만들어 가짜 서버로만 시험했다. 운영 전에 실제 계정으로 확인해야 한다. 특히 SSO 주소는 라이브러리와 달리 https 를 쓰고 인증서를 검증한다.
 - API 서버 포트(8080)는 nginx 를 거쳐서만 열어야 한다. 직접 열면 `X-Forwarded-For` 를 속여 횟수 제한을 피할 수 있다.
 - 학기와 이수 기준은 `semesters`, `programs`, `program_tracks`, `program_checklist_items` 테이블에서 고친다. 새 학기는 행을 추가한다.
+- 증빙 사진은 풀어서 확인하고 새 JPEG 로 만들어(방향 바로잡기, 메타데이터 제거, 워터마크) 저장한다. 워터마크 글꼴은 나눔고딕(OFL)을 함께 넣었다.
+- 저장소 주소(`STORAGE_ENDPOINT`)는 브라우저에서도 열려야 한다. 사진과 파일은 10분짜리 presigned URL 로 바로 받는다.

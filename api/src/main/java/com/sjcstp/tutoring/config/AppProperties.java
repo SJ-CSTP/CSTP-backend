@@ -10,6 +10,7 @@ public record AppProperties(
         Jwt jwt,
         RefreshToken refreshToken,
         Duration verificationTokenTtl,
+        Storage storage,
         Portal portal,
         RateLimit rateLimit) {
 
@@ -17,6 +18,8 @@ public record AppProperties(
 
     /** reuseGrace: 여러 탭이 같은 토큰으로 동시에 재발급해도 도난으로 보지 않는 시간 */
     public record RefreshToken(Duration ttl, Duration reuseGrace) {}
+
+    public record Storage(URI endpoint, String region, String bucket, String accessKey, String secretKey, Duration presignedTtl) {}
 
     public record Portal(PortalType client, URI loginUrl, URI ssoUrl, URI statusUrl, Duration timeout) {}
 

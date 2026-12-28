@@ -4,6 +4,8 @@ spring:
   datasource:
     hikari:
       maximum-pool-size: 20
+      # 팀을 잠근 뒤에 읽은 값이 항상 최신이어야 한다(기본값인 REPEATABLE READ 는 첫 조회 시점을 본다)
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     open-in-view: false
     hibernate:
@@ -50,6 +52,14 @@ app:
     ttl: 14d
     reuse-grace: 30s
   verification-token-ttl: 10m
+  # S3 호환 저장소. 주소는 브라우저에서도 열려야 한다(presigned URL)
+  storage:
+    endpoint: ${STORAGE_ENDPOINT}
+    region: ${STORAGE_REGION}
+    bucket: ${STORAGE_BUCKET}
+    access-key: ${STORAGE_ACCESS_KEY}
+    secret-key: ${STORAGE_SECRET_KEY}
+    presigned-ttl: ${STORAGE_PRESIGNED_TTL_SECONDS:600}s
   portal:
     # mock 또는 sejong. 기본값이 없어 정하지 않으면 시작하지 않는다
     client: ${PORTAL_CLIENT:}

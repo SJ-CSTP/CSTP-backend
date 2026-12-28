@@ -11,7 +11,7 @@ class ClientIpTest {
 
     private String ip(boolean behindProxy) {
         request.setRemoteAddr("172.18.0.5");
-        return new ClientIp(new AppProperties(behindProxy, null, null, null, null, null)).of(request);
+        return new ClientIp(new AppProperties(behindProxy, null, null, null, null, null, null)).of(request);
     }
 
     @Test

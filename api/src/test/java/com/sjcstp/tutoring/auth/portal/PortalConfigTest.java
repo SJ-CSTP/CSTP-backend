@@ -21,7 +21,8 @@ class PortalConfigTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
             .withUserConfiguration(TestApp.class)
-            .withPropertyValues("JWT_SECRET=x");
+            .withPropertyValues("JWT_SECRET=x", "STORAGE_ENDPOINT=http://x", "STORAGE_REGION=x", "STORAGE_BUCKET=x",
+                    "STORAGE_ACCESS_KEY=x", "STORAGE_SECRET_KEY=x");
 
     private ApplicationContextRunner with(String profiles, String client) {
         var r = runner.withPropertyValues("spring.profiles.active=" + profiles);
