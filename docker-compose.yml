@@ -11,9 +11,24 @@ services:
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     ports: ["127.0.0.1:13306:3306"]
     volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      # 처음 만들 때의 임시 서버(TCP 꺼짐)를 준비된 것으로 보지 않게 127.0.0.1 로 확인한다
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 40
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
     ports: ["127.0.0.1:16379:6379"]
+  # S3 호환 저장소. 19000 은 S3 API, 19001 은 관리 화면(admin / STORAGE_SECRET_KEY)
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command: ["mini", "-dir=/data", "-bucket=tutoring-local", "-webdav=false", "-admin.password=${STORAGE_SECRET_KEY}"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+    ports: ["127.0.0.1:19000:8333", "127.0.0.1:19001:12535"]
+    volumes: ["storage:/data"]
 volumes:
   mysql:
+  storage:

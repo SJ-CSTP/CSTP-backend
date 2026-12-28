@@ -1,0 +1,28 @@
+package com.sjcstp.tutoring.config;
+
+import java.net.URI;
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("app")
+public record AppProperties(
+        boolean behindProxy,
+        Jwt jwt,
+        RefreshToken refreshToken,
+        Duration verificationTokenTtl,
+        Portal portal,
+        RateLimit rateLimit) {
+
+    public record Jwt(String secret, Duration accessTokenTtl) {}
+
+    /** reuseGrace: 여러 탭이 같은 토큰으로 동시에 재발급해도 도난으로 보지 않는 시간 */
+    public record RefreshToken(Duration ttl, Duration reuseGrace) {}
+
+    public record Portal(PortalType client, URI loginUrl, URI ssoUrl, URI statusUrl, Duration timeout) {}
+
+    public enum PortalType { MOCK, SEJONG }
+
+    public record RateLimit(Duration window, Limit login, Limit portal) {}
+
+    public record Limit(int perId, int perIp) {}
+}

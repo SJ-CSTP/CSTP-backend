@@ -1,0 +1,8 @@
+management:
+  server:
+    port: 0
+app:
+  jwt:
+    secret: test-only-secret-test-only-secret-1234
+  portal:
+    client: mock

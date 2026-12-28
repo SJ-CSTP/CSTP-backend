@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: cstp-api
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # 접속 주소의 시간대와 상관없이 UTC 로 저장한다
+        jdbc.time_zone: UTC
+        type.prefer_native_enum_types: false
+        default_batch_fetch_size: 100
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+server:
+  port: 8080
+  # 프록시 헤더는 ClientIp 에서만 읽는다
+  forward-headers-strategy: none
+  tomcat:
+    # 넘친 업로드도 끝까지 읽어야 연결이 끊기지 않고 413 이 전달된다
+    max-swallow-size: 30MB
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+springdoc:
+  default-produces-media-type: application/json
+  swagger-ui:
+    path: /swagger-ui.html
+app:
+  # nginx 뒤에서만 켠다. 켜면 X-Forwarded-For 의 마지막 값을 접속 IP 로 본다
+  behind-proxy: false
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-ttl: 30m
+  refresh-token:
+    ttl: 14d
+    reuse-grace: 30s
+  verification-token-ttl: 10m
+  portal:
+    # mock 또는 sejong. 기본값이 없어 정하지 않으면 시작하지 않는다
+    client: ${PORTAL_CLIENT:}
+    login-url: https://portal.sejong.ac.kr/jsp/login/login_action.jsp
+    sso-url: https://classic.sejong.ac.kr/_custom/sejong/sso/sso-return.jsp?returnUrl=https://classic.sejong.ac.kr/classic/index.do
+    status-url: https://classic.sejong.ac.kr/classic/reading/status.do
+    timeout: 10s
+  rate-limit:
+    window: 1m
+    login: { per-id: 10, per-ip: 60 }
+    portal: { per-id: 5, per-ip: 30 }
