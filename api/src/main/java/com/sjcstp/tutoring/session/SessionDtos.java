@@ -1,6 +1,7 @@
 package com.sjcstp.tutoring.session;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sjcstp.tutoring.common.InputText;
 import com.sjcstp.tutoring.evidence.EvidenceResponse;
 import com.sjcstp.tutoring.reporting.ReportStatus;
 import jakarta.validation.Valid;
@@ -16,7 +17,8 @@ final class SessionDtos {
             @Valid Place place,
             @Size(max = 50, message = "온라인 도구는 50자까지 입력할 수 있습니다.") String onlineTool) {
         PlaceRequest {
-            onlineTool = onlineTool == null || onlineTool.isBlank() ? null : onlineTool.trim();
+            onlineTool = InputText.clean(onlineTool);
+            if (onlineTool != null && onlineTool.isEmpty()) onlineTool = null;
         }
     }
 

@@ -116,6 +116,13 @@ class SessionApiTest extends IntegrationTest {
         var offline = patch(path(s, "/place"), tutor, "{\"mode\":\"OFFLINE\",\"place\":{\"building\":\"도서관\",\"detail\":\"\"},\"onlineTool\":\"Zoom\"}").body();
         assertThat(offline.get("onlineTool").isNull()).isTrue();
         assertThat(patch(path(s, "/place"), tutor, "{\"mode\":\"ONLINE\",\"onlineTool\":\"%s\"}".formatted("가".repeat(51))).code()).isEqualTo("VALIDATION_FAILED");
+        var blankTool = patch(path(s, "/place"), tutor, "{\"mode\":\"ONLINE\",\"onlineTool\":\"\\u0000\"}").body();
+        assertThat(blankTool.get("onlineTool").isNull()).isTrue();
+        for (var place : List.of("{\"building\":\"%s\"}", "{\"building\":\"a\",\"detail\":\"%s\"}")) {
+            var tooLong = "{\"mode\":\"OFFLINE\",\"place\":%s}".formatted(place.formatted("가".repeat(101)));
+            assertThat(patch(path(s, "/place"), tutor, tooLong).code()).isEqualTo("VALIDATION_FAILED");
+            assertThat(post("/api/teams/" + teamId + "/sessions", tutor, tooLong).code()).isEqualTo("VALIDATION_FAILED");
+        }
         assertThat(patch(path(s, "/place"), tutor, "{}").code()).isEqualTo("VALIDATION_FAILED");
     }
 
@@ -288,7 +295,10 @@ class SessionApiTest extends IntegrationTest {
         assertThat(get(url, tutor).body()).hasSize(1);
         assertThat(delete(url + "/" + added.body().get("id").asLong(), tutor).status()).isEqualTo(204);
         assertThat(get(url, tutor).body()).isEmpty();
-        assertThat(post(url, tutor, "{\"building\":\"\"}").code()).isEqualTo("VALIDATION_FAILED");
+        for (var bad : List.of("{\"building\":\"\"}", "{\"building\":\"\\u0000\"}", "{\"building\":\"%s\"}".formatted("가".repeat(101)),
+                "{\"building\":\"a\",\"detail\":\"%s\"}".formatted("가".repeat(101)))) {
+            assertThat(post(url, tutor, bad).code()).isEqualTo("VALIDATION_FAILED");
+        }
         assertThat(get(url, null).status()).isEqualTo(401);
     }
 
