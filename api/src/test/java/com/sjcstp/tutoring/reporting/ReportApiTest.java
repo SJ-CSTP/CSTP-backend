@@ -232,6 +232,52 @@ class ReportApiTest extends IntegrationTest {
         assertThat(get("/api/teams/" + teamId + "/dashboard", tutor).body().get("validSessionCount").asInt()).isEqualTo(1);
     }
 
+    /** 튜티 3명 중 1명 출석이면 미달, 2명이면 인정이다. 네 화면이 같은 대상을 세야 한다. */
+    @Test
+    void 나중에_승인됐어도_출석_기록이_있으면_참여_대상이다() {
+        var s = endedSession(teamId);
+        advance(Duration.ofDays(1));
+        join(teamId, 4);
+        join(teamId, 5);
+        assertParticipation(s, List.of("사용자1", "사용자2"), List.of("사용자3"), List.of(0, 1, 0, 0), 1);
+
+        assertThat(put("/api/sessions/" + s + "/attendances/" + user(4).getId(), tutor, null).status()).isEqualTo(200);
+        assertParticipation(s, List.of("사용자1", "사용자2", "사용자4"), List.of("사용자3"), List.of(0, 1, 0, 0), 1);
+
+        // 대상이 2, 3, 4번 세 명이 됐으므로 한 명만 남으면 모자란다
+        delete("/api/sessions/" + s + "/attendances/" + user(2).getId(), tutor);
+        assertParticipation(s, List.of("사용자1", "사용자4"), List.of("사용자2", "사용자3"), List.of(1, 1, 0, 0), 0);
+
+        // 출석을 취소하면 다시 대상에서 빠진다
+        delete("/api/sessions/" + s + "/attendances/" + user(4).getId(), tutor);
+        assertParticipation(s, List.of("사용자1"), List.of("사용자2", "사용자3"), List.of(1, 1, 0, 0), 0);
+    }
+
+    /** 분자와 분모에 같은 집합을 쓴다. 2명 중 1명이면 인정이다. */
+    @Test
+    void 나중에_승인된_튜티의_출석도_이수_판정에_센다() {
+        var other = post("/api/teams", tutor, "{\"name\":\"나\",\"subject\":\"C\",\"program\":\"STUDENT_LEARNING\",\"track\":\"CORE\"}")
+                .body().get("id").asLong();
+        join(other, 2);
+        var s = endedSession(other);
+        delete("/api/sessions/" + s + "/attendances/" + user(2).getId(), tutor);
+        advance(Duration.ofDays(1));
+        join(other, 4);
+        assertThat(get("/api/teams/" + other + "/dashboard", tutor).body().get("validSessionCount").asInt()).isZero();
+        put("/api/sessions/" + s + "/attendances/" + user(4).getId(), tutor, null);
+        assertThat(get("/api/teams/" + other + "/dashboard", tutor).body().get("validSessionCount").asInt()).isEqualTo(1);
+    }
+
+    private void assertParticipation(long sessionId, List<String> attendees, List<String> absentees, List<Integer> absences, int validSessions) {
+        var weekly = get(report(sessionId), tutor).body();
+        assertThat(strings(weekly.get("attendees"))).isEqualTo(attendees);
+        assertThat(strings(weekly.get("absentees"))).isEqualTo(absentees);
+        assertThat(weekly.get("tuteeEvaluations")).hasSize(attendees.size() - 1 + absentees.size());
+        var stats = get("/api/teams/" + teamId + "/result-report", tutor).body().get("tutees");
+        assertThat(StreamSupport.stream(stats.spliterator(), false).map(t -> t.get("absences").asInt()).toList()).isEqualTo(absences);
+        assertThat(get("/api/teams/" + teamId + "/dashboard", tutor).body().get("validSessionCount").asInt()).isEqualTo(validSessions);
+    }
+
     @Test
     void 결과보고서() {
         var empty = get("/api/teams/" + teamId + "/result-report", tutor).body();

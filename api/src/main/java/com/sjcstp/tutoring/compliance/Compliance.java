@@ -6,7 +6,7 @@ import java.util.List;
 
 /** 이수 판정. CSTP-frontend 의 lib/compliance.ts 와 같은 입력에 같은 결과를 내야 한다. */
 public final class Compliance {
-    /** 종료된 회차 하나. tuteeCount 는 그 회차가 끝나기 전에 승인된 튜티 수, attended 는 그중 출석한 수 */
+    /** 종료된 회차 하나. tuteeCount 는 참여 대상(Participation) 수, attended 는 그중 출석한 수 */
     public record EndedSession(int durationMinutes, boolean offline, int tuteeCount, int attended) {}
 
     public enum Metric {

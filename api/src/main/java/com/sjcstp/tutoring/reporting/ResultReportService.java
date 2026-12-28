@@ -15,6 +15,7 @@ import com.sjcstp.tutoring.reporting.ReportDtos.ResultRow;
 import com.sjcstp.tutoring.reporting.ReportDtos.TuteeStat;
 import com.sjcstp.tutoring.session.Attendance;
 import com.sjcstp.tutoring.session.AttendanceRepository;
+import com.sjcstp.tutoring.session.Participation;
 import com.sjcstp.tutoring.session.Session;
 import com.sjcstp.tutoring.session.SessionRepository;
 import com.sjcstp.tutoring.team.Membership;
@@ -59,6 +60,7 @@ class ResultReportService {
         var numbers = all.stream().collect(toMap(Session::getId, Session::getNumber));
         var attended = attendances.findBySessionIdInOrderById(ids).stream()
                 .collect(groupingBy(Attendance::getSessionId, mapping(a -> a.getUser().getId(), toSet())));
+        var participations = ended.stream().map(s -> Participation.of(s, members, attended.getOrDefault(s.getId(), Set.of()))).toList();
         var weekly = reports.findBySessionIdIn(ids).stream().collect(toMap(WeeklyReport::getSessionId, w -> w));
 
         var given = assignments.findByTeamIdOrderByCreatedAtDescIdDesc(teamId).reversed();
@@ -77,8 +79,7 @@ class ResultReportService {
         }).toList();
         var tuteeStats = tutees.stream().map(m -> {
             var u = m.getUser();
-            var absences = (int) ended.stream().filter(s -> s.counts(m.getApprovedAt()))
-                    .filter(s -> !attended.getOrDefault(s.getId(), Set.of()).contains(u.getId())).count();
+            var absences = (int) participations.stream().filter(p -> p.absent().contains(m)).count();
             var mine = byTutee.getOrDefault(u.getId(), List.of());
             return new TuteeStat(u.getId(), u.getName(), u.getStudentId(), absences, rate(mine.size(), given.size()), averageScoreRate(mine, maxScores::get));
         }).toList();

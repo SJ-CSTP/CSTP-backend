@@ -74,9 +74,4 @@ public class Session {
     public boolean isOnline() {
         return mode == SessionMode.ONLINE;
     }
-
-    /** 참여 인원과 결석은 이 회차가 끝나기 전에 승인된 튜티만 센다. */
-    public boolean counts(Instant approvedAt) {
-        return approvedAt != null && (endedAt == null || approvedAt.isBefore(endedAt));
-    }
 }

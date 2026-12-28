@@ -15,6 +15,7 @@ import com.sjcstp.tutoring.reporting.ReportDtos.Participant;
 import com.sjcstp.tutoring.reporting.ReportDtos.WeeklyReportRequest;
 import com.sjcstp.tutoring.reporting.ReportDtos.WeeklyReportResponse;
 import com.sjcstp.tutoring.session.AttendanceRepository;
+import com.sjcstp.tutoring.session.Participation;
 import com.sjcstp.tutoring.session.Session;
 import com.sjcstp.tutoring.session.SessionAccess;
 import com.sjcstp.tutoring.team.Membership;
@@ -23,9 +24,9 @@ import com.sjcstp.tutoring.team.Team;
 import com.sjcstp.tutoring.team.TeamRepository;
 import com.sjcstp.tutoring.user.User;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,7 +54,7 @@ class WeeklyReportService {
      * 보고서와 문서에 필요한 사람 정보.
      *
      * @param participants 튜터를 맨 앞에 둔 참석자
-     * @param absentees 회차가 끝나기 전에 승인됐지만 출석하지 않은 튜티
+     * @param absentees 참여 대상 중 출석하지 않은 튜티
      * @param evaluated 활동평가를 쓰는 튜티(위 두 목록의 튜티)
      */
     private record People(User tutor, List<User> participants, List<User> absentees, List<User> evaluated) {}
@@ -172,25 +173,14 @@ class WeeklyReportService {
     }
 
     private People people(Session session) {
-        var attended = attendances.findBySessionIdInOrderById(List.of(session.getId())).stream().map(a -> a.getUser().getId()).toList();
-        User tutor = null;
-        var participants = new ArrayList<User>();
-        var absentees = new ArrayList<User>();
-        var evaluated = new ArrayList<User>();
-        for (Membership m : memberships.findByTeamIdInOrderById(List.of(session.getTeamId()))) {
-            var user = m.getUser();
-            if (m.isTutor()) {
-                tutor = user;
-                participants.addFirst(user);
-            } else if (attended.contains(user.getId())) {
-                participants.add(user);
-                evaluated.add(user);
-            } else if (m.isApproved() && session.counts(m.getApprovedAt())) {
-                absentees.add(user);
-                evaluated.add(user);
-            }
-        }
-        return new People(tutor, participants, absentees, evaluated);
+        var attended = attendances.findBySessionIdInOrderById(List.of(session.getId())).stream().map(a -> a.getUser().getId()).collect(toSet());
+        var members = memberships.findByTeamIdInOrderById(List.of(session.getTeamId()));
+        var tutor = members.stream().filter(Membership::isTutor).findFirst().orElseThrow().getUser();
+        var p = Participation.of(session, members, attended);
+        var present = p.present().stream().map(Membership::getUser).toList();
+        var absent = p.absent().stream().map(Membership::getUser).toList();
+        var targets = members.stream().map(Membership::getUser).filter(u -> present.contains(u) || absent.contains(u)).toList();
+        return new People(tutor, Stream.concat(Stream.of(tutor), present.stream()).toList(), absent, targets);
     }
 
     private List<EvidenceResponse> photos(long sessionId) {

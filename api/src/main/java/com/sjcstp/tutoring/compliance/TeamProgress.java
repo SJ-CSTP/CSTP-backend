@@ -14,6 +14,7 @@ import com.sjcstp.tutoring.reporting.WeeklyReportRepository;
 import com.sjcstp.tutoring.reporting.WeeklyReportRepository.StatusOf;
 import com.sjcstp.tutoring.session.Attendance;
 import com.sjcstp.tutoring.session.AttendanceRepository;
+import com.sjcstp.tutoring.session.Participation;
 import com.sjcstp.tutoring.session.Session;
 import com.sjcstp.tutoring.session.SessionRepository;
 import com.sjcstp.tutoring.team.MembershipRepository;
@@ -41,16 +42,15 @@ public class TeamProgress {
         var criteria = program.getTracks().stream().filter(t -> t.getTrack() == team.getTrack()).findFirst().map(Track::from).orElseThrow();
         var ended = sessions.findByTeamIdOrderByNumberDesc(team.getId()).reversed().stream().filter(Session::isEnded).toList();
         var ids = ended.stream().map(Session::getId).toList();
-        var tutees = memberships.findByTeamIdInOrderById(List.of(team.getId())).stream().filter(m -> m.isApproved() && !m.isTutor()).toList();
+        var members = memberships.findByTeamIdInOrderById(List.of(team.getId()));
         var attended = attendances.findBySessionIdInOrderById(ids).stream()
                 .collect(groupingBy(Attendance::getSessionId, mapping(a -> a.getUser().getId(), toSet())));
         var submitted = reports.findStatuses(ids).stream().filter(r -> r.getStatus() == ReportStatus.SUBMITTED)
                 .map(StatusOf::getSessionId).collect(toSet());
 
         var summary = Compliance.summarize(ended.stream().map(s -> {
-            var counted = tutees.stream().filter(m -> s.counts(m.getApprovedAt())).map(m -> m.getUser().getId()).toList();
-            var present = attended.getOrDefault(s.getId(), Set.of());
-            return new EndedSession(s.getDurationMinutes(), !s.isOnline(), counted.size(), (int) counted.stream().filter(present::contains).count());
+            var p = Participation.of(s, members, attended.getOrDefault(s.getId(), Set.of()));
+            return new EndedSession(s.getDurationMinutes(), !s.isOnline(), p.targetCount(), p.present().size());
         }).toList(), criteria);
         return new Progress(program, summary, ended.size(), ended.stream().filter(s -> !submitted.contains(s.getId())).toList());
     }
