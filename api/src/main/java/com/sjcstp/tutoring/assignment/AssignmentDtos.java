@@ -58,7 +58,7 @@ final class AssignmentDtos {
 
     record FileResponse(long id, String name, String contentType, String url) {}
 
-    /** 숨김 케이스면 입력과 출력 세 칸이 아예 없다. */
+    /** 숨김 케이스와, 내 제출 목록의 옛 제출에는 입력과 출력 세 칸이 아예 없다. */
     record ResultResponse(
             long testCaseId, boolean hidden, Verdict verdict, Integer timeMs, Integer memoryKb,
             @JsonInclude(JsonInclude.Include.NON_NULL) String input,

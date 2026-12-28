@@ -6,7 +6,10 @@ import com.sjcstp.tutoring.judge.queue.JudgeQueues;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -72,6 +75,105 @@ class JudgeFlowTest extends AssignmentTestBase {
         assertThat(redis.getExpire("rate:submit:" + user(2).getId())).isBetween(1L, 60L);
         redis.delete("rate:submit:" + user(2).getId());
         submitCode(one, tutee);
+    }
+
+    /** Redis 는 채점 큐와 횟수 제한에만 쓴다. 죽어도 기록은 남아야 한다. */
+    @Test
+    void Redis_가_멈춰도_제출과_회차는_된다() {
+        var a = codeAssignment();
+        var session = post("/api/teams/" + teamId + "/sessions", tutor, "{\"mode\":\"ONLINE\"}").body();
+        var url = "/api/sessions/" + session.get("id").asLong();
+        var code = "{\"code\":\"%s\"}".formatted(session.get("attendanceCode").asString());
+        var submitted = new AtomicReference<JsonNode>();
+        withRedisDown(() -> {
+            submitted.set(within(8, () -> submitCode(a, tutee)));
+            // 횟수를 셀 수 없으면 코드를 대입할 수 있는 출석과 로그인은 받지 않는다. 출석은 튜터가 직접 넣을 수 있다
+            assertThat(within(5, () -> post(url + "/attendance", tutee, code)).status()).isEqualTo(503);
+            assertThat(within(5, () -> post("/api/auth/login", null, "{\"loginId\":\"user1\",\"password\":\"password\"}")).status()).isEqualTo(503);
+            assertThat(within(2, () -> put(url + "/attendances/" + user(2).getId(), tutor, null)).status()).isEqualTo(200);
+            assertThat(within(2, () -> post(url + "/end", tutor, null)).status()).isEqualTo(200);
+            assertThat(within(2, () -> put(url + "/weekly-report", tutor, "{\"topic\":\"주제\"}")).status()).isEqualTo(200);
+        });
+        // 되살아난 뒤 큐에 없는 요청은 복구 작업이 넣는다
+        redis.delete(JudgeQueues.JOBS);
+        advance(Duration.ofSeconds(31));
+        recovery.run();
+        send(finished(takeJob(), "ACCEPTED", "ACCEPTED", "ACCEPTED"));
+        assertThat(verdict(submitted.get())).isEqualTo("ACCEPTED");
+    }
+
+    /** Redis 를 기다리는 동안 팀을 잠그고 있으면 회차 종료 같은 일까지 멈춘다. */
+    @Test
+    void Redis_를_기다리는_동안_팀을_잠그지_않는다() throws Exception {
+        var session = post("/api/teams/" + teamId + "/sessions", tutor, "{\"mode\":\"ONLINE\"}").body();
+        var url = "/api/sessions/" + session.get("id").asLong();
+        withRedisDown(() -> {
+            try (var pool = Executors.newSingleThreadExecutor()) {
+                var waiting = pool.submit(() -> post(url + "/attendance", tutee, "{\"code\":\"0000\"}"));
+                sleep(500);
+                assertThat(waiting.isDone()).isFalse();
+                assertThat(within(2, () -> post(url + "/end", tutor, null)).status()).isEqualTo(200);
+            }
+        });
+    }
+
+    private static <T> T within(int seconds, Supplier<T> task) {
+        var started = System.nanoTime();
+        var result = task.get();
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(seconds));
+        return result;
+    }
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** 큐 본문에는 코드와 테스트케이스가 들어 있어 밀려 있을 때마다 읽으면 무겁다. */
+    @Test
+    void 큐가_밀려_있기만_하면_본문을_읽지_않는다() {
+        var a = codeAssignment();
+        for (var i = 0; i < 3; i++) submitCode(a, tutee);
+        advance(Duration.ofSeconds(31));
+        var before = rangeCalls();
+        recovery.run();
+        assertThat(rangeCalls()).isEqualTo(before);
+        assertThat(queued()).isEqualTo(3);
+        // 하나가 사라지면 그것만 다시 넣는다
+        var lost = takeJob();
+        recovery.run();
+        assertThat(queued()).isEqualTo(3);
+        takeJob();
+        takeJob();
+        assertThat(takeJob().get("jobId")).isEqualTo(lost.get("jobId"));
+    }
+
+    private long rangeCalls() {
+        try (var c = redis.getRequiredConnectionFactory().getConnection()) {
+            var stat = c.serverCommands().info("commandstats").getProperty("cmdstat_lrange", "calls=0,");
+            return Long.parseLong(stat.substring(stat.indexOf('=') + 1, stat.indexOf(',')));
+        }
+    }
+
+    @Test
+    void 옛_제출은_입출력을_빼고_보낸다() {
+        var a = codeAssignment();
+        for (var i = 0; i < 2; i++) {
+            submitCode(a, tutee);
+            send(finished(takeJob(), "ACCEPTED", "WRONG_ANSWER", "ACCEPTED"));
+            advance(Duration.ofMinutes(1));
+        }
+        var mine = get("/api/assignments/" + a.get("id").asLong() + "/submissions/me", tutee).body();
+        assertThat(mine.get(0).get("results").get(1).get("actualOutput").asString()).isEqualTo("ACTUAL_1");
+        var old = mine.get(1).get("results");
+        assertThat(strings(old, "verdict")).containsExactly("ACCEPTED", "WRONG_ANSWER", "ACCEPTED");
+        assertThat(strings(old, "hidden")).containsExactly("false", "false", "true");
+        for (var r : old) assertThat(r.has("input") || r.has("expectedOutput") || r.has("actualOutput")).isFalse();
+        // 하나씩 열면 자세히 보인다
+        assertThat(submission(mine.get(1), tutee).get("results").get(0).get("input").asString()).isEqualTo("1 2");
     }
 
     @Test

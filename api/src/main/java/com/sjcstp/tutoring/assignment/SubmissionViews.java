@@ -26,6 +26,11 @@ class SubmissionViews {
 
     /** 같은 과제의 제출들 */
     List<SubmissionResponse> all(long assignmentId, List<Submission> submissions) {
+        return all(assignmentId, submissions, submissions);
+    }
+
+    /** @param detailed 케이스별 입출력까지 넣을 제출 */
+    List<SubmissionResponse> all(long assignmentId, List<Submission> submissions, List<Submission> detailed) {
         var ids = submissions.stream().map(Submission::getId).toList();
         var fileMap = files.findBySubmissionIdInOrderByPosition(ids).stream().collect(groupingBy(SubmissionFile::getSubmissionId));
         var resultMap = results.findBySubmissionIdInOrderById(ids).stream().collect(groupingBy(SubmissionResult::getSubmissionId));
@@ -36,13 +41,13 @@ class SubmissionViews {
                 fileMap.getOrDefault(s.getId(), List.of()).stream().map(f -> new FileResponse(
                         f.getId(), f.getName(), f.getContentType(), storage.downloadUrl(f.getObjectKey(), f.getName()))).toList(),
                 s.getCode(), s.getCompileMessage(),
-                resultMap.getOrDefault(s.getId(), List.of()).stream().map(r -> result(r, cases.get(r.getTestCaseId()))).toList(),
+                resultMap.getOrDefault(s.getId(), List.of()).stream().map(r -> result(r, cases.get(r.getTestCaseId()), detailed.contains(s))).toList(),
                 s.getComment())).toList();
     }
 
-    private static ResultResponse result(SubmissionResult r, TestCase t) {
-        var hidden = t.isHidden();
-        return new ResultResponse(t.getId(), hidden, r.getVerdict(), r.getTimeMs(), r.getMemoryKb(),
-                hidden ? null : t.getInput(), hidden ? null : t.getExpectedOutput(), hidden ? null : r.getActualOutput());
+    private static ResultResponse result(SubmissionResult r, TestCase t, boolean detailed) {
+        var show = detailed && !t.isHidden();
+        return new ResultResponse(t.getId(), t.isHidden(), r.getVerdict(), r.getTimeMs(), r.getMemoryKb(),
+                show ? t.getInput() : null, show ? t.getExpectedOutput() : null, show ? r.getActualOutput() : null);
     }
 }

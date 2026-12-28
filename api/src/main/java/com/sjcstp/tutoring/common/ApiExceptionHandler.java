@@ -2,7 +2,11 @@ package com.sjcstp.tutoring.common;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.fileupload.impl.FileCountLimitExceededException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.RedisSystemException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -28,6 +32,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ErrorResponse> handle(PessimisticLockingFailureException e) {
         log.warn("잠금 충돌: {}", e.getMostSpecificCause().getMessage());
         return handle(ApiException.conflict("CONFLICT", "다른 요청과 겹쳤습니다. 다시 시도해 주세요."));
+    }
+
+    /** Redis 나 DB 에 연결하지 못했거나 응답이 없는 경우 */
+    @ExceptionHandler({DataAccessResourceFailureException.class, QueryTimeoutException.class, RedisSystemException.class})
+    ResponseEntity<ErrorResponse> handleUnavailable(DataAccessException e) {
+        log.error("저장소가 응답하지 않음: {}", e.toString());
+        var status = HttpStatus.SERVICE_UNAVAILABLE;
+        return ResponseEntity.status(status).body(HttpErrors.of(status));
     }
 
     @ExceptionHandler

@@ -27,7 +27,9 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +49,7 @@ class SessionService {
     private final TeamAccess access;
     private final SessionAccess sessionAccess;
     private final AttendanceCodeGuard codeGuard;
+    private final TransactionTemplate tx;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -103,12 +106,21 @@ class SessionService {
         return view(session, true);
     }
 
+    /** 코드를 먼저 확인하고 나서 팀을 잠근다. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public SessionResponse attend(long sessionId, String code, long userId) {
-        var session = sessionAccess.lockAsTutee(sessionId, userId);
+        var before = requireInProgress(sessionAccess.asTutee(sessionId, userId));
+        codeGuard.check(sessionId, userId, before.getAttendanceCode().equals(code));
+        return tx.execute(status -> {
+            var session = requireInProgress(sessionAccess.lockAsTutee(sessionId, userId));
+            addAttendance(session, userId, clock.instant());
+            return view(session, false);
+        });
+    }
+
+    private static Session requireInProgress(Session session) {
         if (session.isEnded()) throw ApiException.conflict("SESSION_NOT_IN_PROGRESS", "진행 중인 회차가 아닙니다.");
-        codeGuard.check(sessionId, userId, session.getAttendanceCode().equals(code));
-        addAttendance(session, userId, clock.instant());
-        return view(session, false);
+        return session;
     }
 
     public SessionResponse addAttendance(long sessionId, long targetId, long userId) {

@@ -34,6 +34,7 @@ import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistrar;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.mysql.MySQLContainer;
@@ -109,6 +110,17 @@ public abstract class IntegrationTest {
     /** DATETIME 컬럼에 직접 넣을 UTC 시각 */
     protected static LocalDateTime utc(Instant instant) {
         return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    /** Redis 가 응답하지 않는 동안 할 일 */
+    protected static void withRedisDown(Runnable task) {
+        var docker = DockerClientFactory.instance().client();
+        docker.pauseContainerCmd(Config.REDIS.getContainerId()).exec();
+        try {
+            task.run();
+        } finally {
+            docker.unpauseContainerCmd(Config.REDIS.getContainerId()).exec();
+        }
     }
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
