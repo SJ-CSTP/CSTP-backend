@@ -1,0 +1,20 @@
+# 값은 레포 루트의 .env 에서 읽는다(.env.example 참고)
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:mysql://127.0.0.1:13306/tutoring_dev?characterEncoding=UTF-8
+    username: tutoring
+    password: ${MYSQL_PASSWORD}
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 16379
+      password: ${REDIS_PASSWORD}
+management:
+  server:
+    # 다른 프로젝트가 8081 을 쓴다
+    port: 18081
+app:
+  portal:
+    mode: ${PORTAL_MODE:mock}
