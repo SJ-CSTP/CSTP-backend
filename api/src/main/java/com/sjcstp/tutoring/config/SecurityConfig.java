@@ -43,6 +43,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class SecurityConfig {
     public static final String ISSUER = "cstp-api";
 
+    private static final Profiles EXAMPLE_SECRET_ALLOWED = Profiles.of("(local | test) & !dev & !prod");
+
     private static final RequestMatcher PUBLIC_API = new OrRequestMatcher(
             PathPatternRequestMatcher.pathPattern("/api/auth/**"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/programs"));
@@ -107,7 +109,8 @@ public class SecurityConfig {
         if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("JWT_SECRET 은 32바이트 이상이어야 합니다.");
         }
-        if (env.acceptsProfiles(Profiles.of("prod")) && secret.startsWith("change-me")) {
+        // dev 도 밖에서 접속하는 서버다
+        if (!env.acceptsProfiles(EXAMPLE_SECRET_ALLOWED) && secret.startsWith("change-me")) {
             throw new IllegalStateException("JWT_SECRET 을 예시 값에서 바꿔야 합니다.");
         }
         return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");

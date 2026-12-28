@@ -16,5 +16,9 @@ management:
     # 다른 프로젝트가 8081 을 쓴다
     port: 18081
 app:
+  storage:
+    endpoint: http://127.0.0.1:19000
+    region: us-east-1
+    bucket: tutoring-local
   portal:
     client: ${PORTAL_CLIENT:mock}

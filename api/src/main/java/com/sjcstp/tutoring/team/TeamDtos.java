@@ -1,6 +1,7 @@
 package com.sjcstp.tutoring.team;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sjcstp.tutoring.common.InputText;
 import com.sjcstp.tutoring.program.ProgramType;
 import com.sjcstp.tutoring.program.TrackType;
 import jakarta.validation.constraints.NotBlank;
@@ -17,7 +18,12 @@ final class TeamDtos {
             @NotBlank(message = "과목을 입력해 주세요.") @Size(max = 40, message = "과목은 40자까지입니다.") String subject,
             @NotNull(message = "프로그램을 골라 주세요.") ProgramType program,
             @NotNull(message = "목표 구간을 골라 주세요.") TrackType track,
-            BigDecimal centerTeamNumber) {}
+            BigDecimal centerTeamNumber) {
+        CreateTeamRequest {
+            name = InputText.clean(name);
+            subject = InputText.clean(subject);
+        }
+    }
 
     record JoinRequest(@NotBlank(message = "초대코드를 입력해 주세요.") String inviteCode) {}
 
@@ -32,10 +38,11 @@ final class TeamDtos {
             Integer centerTeamNumber, TeamRole myRole, MembershipStatus myStatus,
             List<Member> members, List<TrackChange> trackHistory, Instant createdAt) {}
 
-    record Member(long membershipId, long userId, String name, String studentId, TeamRole role, MembershipStatus status) {
+    /** approvedAt 은 승인된 적이 없으면 null */
+    record Member(long membershipId, long userId, String name, String studentId, TeamRole role, MembershipStatus status, Instant approvedAt) {
         static Member from(Membership m) {
             var u = m.getUser();
-            return new Member(m.getId(), u.getId(), u.getName(), u.getStudentId(), m.getRole(), m.getStatus());
+            return new Member(m.getId(), u.getId(), u.getName(), u.getStudentId(), m.getRole(), m.getStatus(), m.getApprovedAt());
         }
     }
 

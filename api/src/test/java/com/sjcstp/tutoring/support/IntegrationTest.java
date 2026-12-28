@@ -8,7 +8,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +33,9 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -51,6 +56,18 @@ public abstract class IntegrationTest {
                 .withCommand("--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci")
                 .withTmpFs(Map.of("/var/lib/mysql", "rw"));
         private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+
+        private static final GenericContainer<?> STORAGE = new GenericContainer<>("chrislusf/seaweedfs:4.59")
+                .withCommand("mini", "-dir=/data", "-bucket=test", "-webdav=false")
+                .withEnv("AWS_ACCESS_KEY_ID", "test").withEnv("AWS_SECRET_ACCESS_KEY", "test-secret")
+                .withExposedPorts(8333)
+                .waitingFor(Wait.forLogMessage(".*Press Ctrl\\+C to stop.*", 1));
+
+        @Bean
+        DynamicPropertyRegistrar storageProperties() {
+            STORAGE.start();
+            return r -> r.add("STORAGE_ENDPOINT", () -> "http://%s:%d".formatted(STORAGE.getHost(), STORAGE.getMappedPort(8333)));
+        }
 
         @Bean
         @ServiceConnection
@@ -75,6 +92,23 @@ public abstract class IntegrationTest {
         public String code() {
             return body.path("code").asString();
         }
+    }
+
+    /** 1번 사용자가 튜터이고 나머지가 승인된 튜티인 팀 */
+    protected long team(String program, int... tutees) {
+        var team = post("/api/teams", userToken(1), "{\"name\":\"고양이\",\"subject\":\"C\",\"program\":\"%s\",\"track\":\"CORE\"}".formatted(program)).body();
+        for (var n : tutees) join(team.get("id").asLong(), n);
+        return team.get("id").asLong();
+    }
+
+    protected void join(long teamId, int n) {
+        jdbc.update("insert into memberships (team_id, user_id, role, status, created_at, approved_at) values (?, ?, 'TUTEE', 'APPROVED', ?, ?)",
+                teamId, user(n).getId(), utc(clock.instant()), utc(clock.instant()));
+    }
+
+    /** DATETIME 컬럼에 직접 넣을 UTC 시각 */
+    protected static LocalDateTime utc(Instant instant) {
+        return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -147,6 +181,43 @@ public abstract class IntegrationTest {
         if (token != null) request.header("Authorization", "Bearer " + token);
         if (headers.length > 0) request.headers(headers);
         return send(request.build());
+    }
+
+    protected Response delete(String path, String token) {
+        return call("DELETE", path, token, null);
+    }
+
+    protected Response put(String path, String token, String json) {
+        return call("PUT", path, token, json);
+    }
+
+    /** name=value 이거나 Part 인 multipart 요청 */
+    protected Response upload(String path, String token, Object... parts) {
+        var body = new ArrayList<byte[]>();
+        for (var part : parts) {
+            var head = switch (part) {
+                case Part p -> "name=\"%s\"; filename=\"%s\"\r\nContent-Type: %s".formatted(p.name(), p.fileName(), p.contentType());
+                default -> "name=\"%s\"".formatted(part.toString().split("=", 2)[0]);
+            };
+            body.add(("--b\r\nContent-Disposition: form-data; " + head + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            body.add(part instanceof Part p ? p.body() : part.toString().split("=", 2)[1].getBytes(StandardCharsets.UTF_8));
+            body.add("\r\n".getBytes(StandardCharsets.UTF_8));
+        }
+        body.add("--b--\r\n".getBytes(StandardCharsets.UTF_8));
+        return send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "multipart/form-data; boundary=b")
+                .POST(HttpRequest.BodyPublishers.ofByteArrays(body)).build());
+    }
+
+    public record Part(String name, String fileName, String contentType, byte[] body) {}
+
+    protected static HttpResponse<byte[]> download(String url) {
+        try {
+            return HTTP.send(HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.ofByteArray());
+        } catch (IOException | InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     protected Response send(HttpRequest request) {

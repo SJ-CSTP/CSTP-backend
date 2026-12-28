@@ -4,5 +4,10 @@ management:
 app:
   jwt:
     secret: test-only-secret-test-only-secret-1234
+  storage:
+    region: us-east-1
+    bucket: test
+    access-key: test
+    secret-key: test-secret
   portal:
     client: mock

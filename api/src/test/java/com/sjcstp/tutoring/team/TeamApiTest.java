@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import tools.jackson.databind.JsonNode;
@@ -70,6 +71,25 @@ class TeamApiTest extends IntegrationTest {
         assertThat(jdbc.queryForObject("select s.code from teams t join semesters s on s.id = t.semester_id", String.class)).isEqualTo("2027-1");
         clock.reset();
         assertThat(createTeam().get("centerTeamNumber").isNull()).isTrue();
+    }
+
+    /** 앞뒤 공백과 제어 문자를 떼고 남는 것이 없으면 받지 않는다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"\\u0000", " \\u0001 ", "\\u3000", "\\u200b"})
+    void 보이는_글자가_없는_팀명과_과목은_400(String blank) {
+        var body = "{\"name\":\"%s\",\"subject\":\"%s\",\"program\":\"FRESHMAN_SW\",\"track\":\"CORE\"}";
+        assertThat(post("/api/teams", userToken(1), body.formatted(blank, "C")).code()).isEqualTo("VALIDATION_FAILED");
+        assertThat(post("/api/teams", userToken(1), body.formatted("팀", blank)).code()).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    void 멤버의_승인_시각을_보낸다() {
+        var team = createTeam();
+        assertThat(team.get("members").get(0).get("approvedAt")).isEqualTo(team.get("createdAt"));
+        post("/api/teams/join", userToken(2), "{\"inviteCode\":\"%s\"}".formatted(team.get("inviteCode").asString()));
+        var waiting = get("/api/teams/" + team.get("id").asLong(), userToken(1)).body().get("members").get(1);
+        assertThat(waiting.has("approvedAt")).isTrue();
+        assertThat(waiting.get("approvedAt").isNull()).isTrue();
     }
 
     @Test
