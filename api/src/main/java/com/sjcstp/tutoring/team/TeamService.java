@@ -56,7 +56,7 @@ class TeamService {
         var user = findUser(userId);
         var now = clock.instant();
         var team = teams.save(new Team(
-                programs.currentSemester().getId(), request.program(), request.name().trim(), request.subject().trim(),
+                programs.currentSemester().getId(), request.program(), request.name(), request.subject(),
                 request.track(), newInviteCode(), teamNumber(request.centerTeamNumber()), now));
         trackChanges.save(new TeamTrackChange(team.getId(), null, request.track(), now));
         memberships.save(Membership.tutor(team.getId(), user, now));
