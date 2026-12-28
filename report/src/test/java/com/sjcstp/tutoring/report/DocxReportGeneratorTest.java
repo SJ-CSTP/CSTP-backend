@@ -321,6 +321,16 @@ class DocxReportGeneratorTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"20000,1000", "1000,20000", "8000,6000"})
+    void 한쪽만_아주_긴_사진도_필요한_크기의_2배쯤까지만_펼친다(int width, int height) throws Exception {
+        Photo.Box box = new Photo.Box(300, 370);
+        BufferedImage read = Photo.read(image(width, height, "png"), box);
+        double needed = 3 * Math.min((double) box.width() / width, (double) box.height() / height);
+        assertThat(read.getWidth()).isBetween((int) (width * needed), (int) (width * needed * 3));
+        assertThat(read.getHeight()).isBetween((int) (height * needed), (int) (height * needed * 3) + 1);
+    }
+
     @Test
     void 사진이_없거나_깨졌으면_빈칸이다() {
         Weekly w = new Weekly(FRESHMAN_SW);

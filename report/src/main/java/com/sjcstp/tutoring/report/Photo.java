@@ -54,7 +54,7 @@ final class Photo {
         return Math.max(1, (int) Math.round(value));
     }
 
-    private static BufferedImage read(byte[] raw, Box box) throws IOException {
+    static BufferedImage read(byte[] raw, Box box) throws IOException {
         try (MemoryCacheImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(raw))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (!readers.hasNext()) throw new IOException("지원하지 않는 이미지 형식");
@@ -62,7 +62,8 @@ final class Photo {
             try {
                 reader.setInput(in, true, true);
                 // 큰 사진을 통째로 메모리에 펼치지 않도록, 필요한 크기의 2배까지만 읽는다
-                int step = (int) Math.max(1, Math.min(
+                // 사진은 더 많이 줄여야 하는 변에 맞춰지므로 큰 쪽 비율을 쓴다
+                int step = (int) Math.max(1, Math.max(
                         reader.getWidth(0) / (2.0 * DENSITY * box.width()),
                         reader.getHeight(0) / (2.0 * DENSITY * box.height())));
                 ImageReadParam param = reader.getDefaultReadParam();
