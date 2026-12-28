@@ -1,8 +1,8 @@
 package com.sjcstp.tutoring.storage;
 
 import com.sjcstp.tutoring.config.AppProperties;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -50,8 +50,8 @@ public class StorageService implements AutoCloseable {
         put(key, RequestBody.fromBytes(body), contentType);
     }
 
-    public void put(String key, Path file, String contentType) {
-        put(key, RequestBody.fromFile(file), contentType);
+    public void put(String key, InputStream body, long size, String contentType) {
+        put(key, RequestBody.fromInputStream(body, size), contentType);
     }
 
     private void put(String key, RequestBody body, String contentType) {

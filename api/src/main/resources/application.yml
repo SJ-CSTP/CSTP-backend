@@ -60,6 +60,8 @@ app:
     access-key: ${STORAGE_ACCESS_KEY}
     secret-key: ${STORAGE_SECRET_KEY}
     presigned-ttl: ${STORAGE_PRESIGNED_TTL_SECONDS:600}s
+  judge:
+    recovery-interval: 10s
   portal:
     # mock 또는 sejong. 기본값이 없어 정하지 않으면 시작하지 않는다
     client: ${PORTAL_CLIENT:}

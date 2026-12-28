@@ -9,5 +9,8 @@ app:
     bucket: test
     access-key: test
     secret-key: test-secret
+  judge:
+    # 테스트가 직접 부른다
+    recovery-interval: 1d
   portal:
     client: mock
