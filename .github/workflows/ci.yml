@@ -52,9 +52,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # main: dev 와 커밋 SHA, 태그 v1.2.3: 1.2.3 과 prod
+      # main: dev 와 커밋 SHA, 태그 v1.2.3: v1.2.3 과 prod
       - name: 이미지 만들고 올리기
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tags="${GITHUB_REF_NAME#v} prod"; else tags="$GITHUB_SHA dev"; fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tags="$GITHUB_REF_NAME prod"; else tags="$GITHUB_SHA dev"; fi
           args=(); for tag in $tags; do args+=(-t "$IMAGE:$tag"); done
           docker buildx build --platform linux/amd64,linux/arm64 --push "${args[@]}" .

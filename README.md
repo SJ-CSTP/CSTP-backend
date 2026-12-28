@@ -56,4 +56,4 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :api:bootRun
 
 ## 이미지
 
-CI 가 `ghcr.io/sj-cstp/tutoring-backend` 에 올린다. `main` 은 `dev` 와 커밋 SHA, 태그 `v1.2.3` 은 `1.2.3` 과 `prod`.
+CI 가 `ghcr.io/sj-cstp/tutoring-backend` 에 올린다. `main` 은 `dev` 와 커밋 SHA, 태그 `v1.2.3` 은 `v1.2.3` 과 `prod`.
