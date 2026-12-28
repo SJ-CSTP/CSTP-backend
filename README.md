@@ -52,6 +52,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :api:bootRun
 - 학기와 이수 기준은 `semesters`, `programs`, `program_tracks`, `program_checklist_items` 테이블에서 고친다. 새 학기는 행을 추가한다.
 - 증빙 사진은 풀어서 확인하고 새 JPEG 로 만들어(방향 바로잡기, 메타데이터 제거, 워터마크) 저장한다. 워터마크 글꼴은 나눔고딕(OFL)을 함께 넣었다.
 - 저장소 주소(`STORAGE_ENDPOINT`)는 브라우저에서도 열려야 한다. 사진과 파일은 10분짜리 presigned URL 로 바로 받는다.
+- Redis 가 응답하지 않아도 제출은 저장되고(되살아나면 복구 작업이 채점을 요청한다) 회차 종료와 보고서도 된다. 로그인, 재학생 인증, 출석 코드는 횟수를 셀 수 없어 503 이다. 출석은 튜터가 직접 넣을 수 있다.
 - 채점은 Redis 큐로만 주고받는다(형식은 CSTP-docs 의 `tech/api/judge-queue.md`). 채점 이벤트는 API 서버 한 대가 읽는다고 보고 만들었다. 여러 대로 늘리려면 processing 목록을 서버별로 나눠야 한다.
 
 ## 이미지

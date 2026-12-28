@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class TeamDtos {
     /** centerTeamNumber 는 1.5 같은 값도 받아서 INVALID_TEAM_NUMBER 로 답하려고 BigDecimal 이다. */
@@ -35,18 +36,18 @@ final class TeamDtos {
     record TeamResponse(
             long id, String name, String subject, ProgramType program, TrackType track,
             @JsonInclude(JsonInclude.Include.NON_NULL) String inviteCode,
-            Integer centerTeamNumber, TeamRole myRole, MembershipStatus myStatus,
+            @Nullable Integer centerTeamNumber, TeamRole myRole, MembershipStatus myStatus,
             List<Member> members, List<TrackChange> trackHistory, Instant createdAt) {}
 
     /** approvedAt 은 승인된 적이 없으면 null */
-    record Member(long membershipId, long userId, String name, String studentId, TeamRole role, MembershipStatus status, Instant approvedAt) {
+    record Member(long membershipId, long userId, String name, String studentId, TeamRole role, MembershipStatus status, @Nullable Instant approvedAt) {
         static Member from(Membership m) {
             var u = m.getUser();
             return new Member(m.getId(), u.getId(), u.getName(), u.getStudentId(), m.getRole(), m.getStatus(), m.getApprovedAt());
         }
     }
 
-    record TrackChange(TrackType from, TrackType to, Instant changedAt) {
+    record TrackChange(@Nullable TrackType from, TrackType to, Instant changedAt) {
         static TrackChange from(TeamTrackChange c) {
             return new TrackChange(c.getFromTrack(), c.getToTrack(), c.getChangedAt());
         }

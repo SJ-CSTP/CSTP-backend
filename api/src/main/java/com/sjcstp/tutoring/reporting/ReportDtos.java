@@ -13,20 +13,21 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class ReportDtos {
     record Participant(String name, String department) {}
 
     /** passed, total 은 채점된 코드 과제에만 있다. */
     record EvaluationSource(
-            long assignmentId, String title, AssignmentType type, boolean submitted, Integer score, int maxScore, String comment,
+            long assignmentId, String title, AssignmentType type, boolean submitted, @Nullable Integer score, int maxScore, @Nullable String comment,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer passed, @JsonInclude(JsonInclude.Include.NON_NULL) Integer total) {}
 
     record EvaluationResponse(long userId, String name, List<EvaluationSource> sources, String text, boolean editedByTutor) {}
 
     record WeeklyReportResponse(
-            long sessionId, long teamId, ProgramType program, int sessionNumber, Integer teamNumber, String teamName, String author,
-            Instant date, Instant startedAt, Instant endedAt, int durationMinutes, SessionMode mode, Place place, String onlineTool,
+            long sessionId, long teamId, ProgramType program, int sessionNumber, @Nullable Integer teamNumber, String teamName, String author,
+            Instant date, Instant startedAt, Instant endedAt, int durationMinutes, SessionMode mode, @Nullable Place place, @Nullable String onlineTool,
             List<String> attendees, List<Participant> participants, List<String> absentees, List<EvidenceResponse> evidences,
             String learningMethod, String textbook, String topic, String content, String achievements, String suggestions,
             String nextPlan, String tutorEvaluation, List<EvaluationResponse> tuteeEvaluations, ReportStatus status, Instant updatedAt) {}
@@ -58,13 +59,13 @@ final class ReportDtos {
             String learningMethod, String topic) {}
 
     /** 비율은 0~1. 점수가 있는 제출이 없으면 averageScoreRate 는 null */
-    record TuteeStat(long userId, String name, String studentId, int absences, double submissionRate, Double averageScoreRate) {}
+    record TuteeStat(long userId, String name, String studentId, int absences, double submissionRate, @Nullable Double averageScoreRate) {}
 
-    record AssignmentStat(long assignmentId, String title, Integer sessionNumber, double submissionRate, Double averageScoreRate) {}
+    record AssignmentStat(long assignmentId, String title, @Nullable Integer sessionNumber, double submissionRate, @Nullable Double averageScoreRate) {}
 
     record ResultReportResponse(
             long teamId, String teamName, String subject, ProgramType program, TrackType track, String tutorName,
-            Instant periodStart, Instant periodEnd, int totalSessions, int totalMinutes,
+            @Nullable Instant periodStart, @Nullable Instant periodEnd, int totalSessions, int totalMinutes,
             List<ResultRow> rows, List<TuteeStat> tutees, List<AssignmentStat> assignments) {}
 
     private ReportDtos() {}

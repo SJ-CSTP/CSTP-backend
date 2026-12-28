@@ -232,11 +232,23 @@ public abstract class IntegrationTest {
         }
     }
 
+    private static ApiDocs apiDocs;
+
+    private synchronized ApiDocs apiDocs() throws IOException, InterruptedException {
+        if (apiDocs == null) {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v3/api-docs")).build();
+            apiDocs = new ApiDocs(mapper.readTree(HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body()));
+        }
+        return apiDocs;
+    }
+
     protected Response send(HttpRequest request) {
         try {
             var res = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
             var json = res.headers().firstValue("Content-Type").orElse("").contains("json");
-            return new Response(res.statusCode(), res.body(), json ? mapper.readTree(res.body()) : mapper.createObjectNode());
+            var body = json ? mapper.readTree(res.body()) : mapper.createObjectNode();
+            if (json) apiDocs().check(request.method(), request.uri().getPath(), res.statusCode(), body);
+            return new Response(res.statusCode(), res.body(), body);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         } catch (InterruptedException e) {

@@ -4,6 +4,7 @@ import com.sjcstp.tutoring.common.LoginUser;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
 public class NotificationController {
-    public record NotificationResponse(long id, String message, String link, boolean read, Instant createdAt) {
+    public record NotificationResponse(long id, String message, @Nullable String link, boolean read, Instant createdAt) {
         static NotificationResponse from(Notification n) {
             return new NotificationResponse(n.getId(), n.getMessage(), n.getLink(), n.isRead(), n.getCreatedAt());
         }

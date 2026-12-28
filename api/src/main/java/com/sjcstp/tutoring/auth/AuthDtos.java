@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 /** 비밀번호와 토큰이 로그에 남지 않도록 요청의 toString 은 값을 숨긴다. */
 final class AuthDtos {
@@ -19,7 +20,7 @@ final class AuthDtos {
         }
     }
 
-    record PortalVerifyResponse(String verificationToken, String name, String studentId, String department, Integer grade) {}
+    record PortalVerifyResponse(String verificationToken, String name, String studentId, String department, @Nullable Integer grade) {}
 
     record SignupRequest(
             @NotBlank(message = "재학생 인증을 먼저 진행해 주세요.") String verificationToken,
