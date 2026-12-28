@@ -78,3 +78,4 @@ app:
     window: 1m
     login: { per-id: 10, per-ip: 60 }
     portal: { per-id: 5, per-ip: 30 }
+    submit-per-user: 10

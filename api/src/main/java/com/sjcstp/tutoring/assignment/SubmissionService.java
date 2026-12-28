@@ -4,6 +4,8 @@ import com.sjcstp.tutoring.assignment.AssignmentDtos.CodeRequest;
 import com.sjcstp.tutoring.assignment.AssignmentDtos.GradeRequest;
 import com.sjcstp.tutoring.assignment.AssignmentDtos.SubmissionResponse;
 import com.sjcstp.tutoring.common.ApiException;
+import com.sjcstp.tutoring.common.RateLimiter;
+import com.sjcstp.tutoring.config.AppProperties;
 import com.sjcstp.tutoring.storage.StorageService;
 import com.sjcstp.tutoring.team.Membership;
 import com.sjcstp.tutoring.team.MembershipRepository;
@@ -38,6 +40,8 @@ class SubmissionService {
     private final MembershipRepository memberships;
     private final UserRepository users;
     private final StorageService storage;
+    private final RateLimiter limiter;
+    private final AppProperties properties;
     private final TransactionTemplate tx;
     private final Clock clock;
 
@@ -80,6 +84,7 @@ class SubmissionService {
         if (request.code().getBytes(StandardCharsets.UTF_8).length > MAX_CODE_BYTES) {
             throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "CODE_TOO_LARGE", "코드는 64KB 이하만 제출할 수 있습니다.");
         }
+        limiter.check("submit", String.valueOf(userId), properties.rateLimit().submitPerUser(), properties.rateLimit().window());
         var saved = submissions.save(Submission.ofCode(assignment, users.findById(userId).orElseThrow(),
                 request.language(), request.code(), clock.instant()));
         judge.sendAfterCommit(saved);

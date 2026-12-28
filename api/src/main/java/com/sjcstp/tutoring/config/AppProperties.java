@@ -25,7 +25,8 @@ public record AppProperties(
 
     public enum PortalType { MOCK, SEJONG }
 
-    public record RateLimit(Duration window, Limit login, Limit portal) {}
+    /** submitPerUser: 한 사람의 코드 제출 횟수 */
+    public record RateLimit(Duration window, Limit login, Limit portal, int submitPerUser) {}
 
     public record Limit(int perId, int perIp) {}
 }

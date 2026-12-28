@@ -55,6 +55,26 @@ class JudgeFlowTest extends AssignmentTestBase {
     }
 
     @Test
+    void 코드_제출은_한_사람이_1분에_10번까지() {
+        var one = codeAssignment();
+        var other = codeAssignment();
+        for (var i = 0; i < 5; i++) {
+            submitCode(one, tutee);
+            submitCode(other, tutee);
+        }
+        var blocked = post("/api/assignments/" + one.get("id").asLong() + "/submissions/code", tutee, "{\"language\":\"C\",\"code\":\"x\"}");
+        assertThat(blocked.status()).isEqualTo(429);
+        assertThat(blocked.code()).isEqualTo("TOO_MANY_ATTEMPTS");
+        assertThat(redis.opsForList().size(JudgeQueues.JOBS)).isEqualTo(10);
+        assertThat(jdbc.queryForObject("select count(*) from submissions", Long.class)).isEqualTo(10);
+        submitCode(one, userToken(3));
+
+        assertThat(redis.getExpire("rate:submit:" + user(2).getId())).isBetween(1L, 60L);
+        redis.delete("rate:submit:" + user(2).getId());
+        submitCode(one, tutee);
+    }
+
+    @Test
     void 숨김_케이스의_입출력은_어디에도_없다() {
         var a = codeAssignment();
         var s = submitCode(a, tutee);
