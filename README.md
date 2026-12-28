@@ -36,13 +36,13 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :api:bootRun
 
 운영 환경변수는 CSTP-frontend 의 `deploy/api/docker-compose.yml` 과 이름이 같다. 그 밖에 바꿀 수 있는 값은 `application.yml` 에 있다.
 
-| 프로필 | 포털 인증 기본값 | 접속 IP |
+| 프로필 | `PORTAL_CLIENT` | 접속 IP |
 | --- | --- | --- |
-| `local` | `mock` | 접속한 주소 |
-| `dev` | `mock` | nginx 가 붙인 `X-Forwarded-For` 의 마지막 값 |
-| `prod` | `sejong` | 위와 같음 |
+| `local` | 기본 `mock` | 접속한 주소 |
+| `dev` | `sejong` 필수 | nginx 가 붙인 `X-Forwarded-For` 의 마지막 값 |
+| `prod` | `sejong` 필수 | 위와 같음 |
 
-- `PORTAL_MODE` 로 바꾼다. `mock` 은 8자리 학번과 4자 이상 비밀번호면 통과하므로 `prod` 에서 고르면 서버가 시작하지 않는다.
+- `PORTAL_CLIENT`(`mock`, `sejong`)로 재학생 인증 방식을 고른다. `mock` 은 8자리 학번과 4자 이상 비밀번호면 통과하므로 `local` 과 테스트에서만 쓸 수 있고, 그 밖에서 값이 없거나 `mock` 이면 서버가 시작하지 않는다.
 - **`sejong` 은 실제 포털에서 확인하지 않았다.** 공개 라이브러리 [sejong-portal-login](https://github.com/Chuseok22/sejong-portal-login) 의 흐름을 보고 만들어 가짜 서버로만 시험했다. 운영 전에 실제 계정으로 확인해야 한다. 특히 SSO 주소는 라이브러리와 달리 https 를 쓰고 인증서를 검증한다.
 - API 서버 포트(8080)는 nginx 를 거쳐서만 열어야 한다. 직접 열면 `X-Forwarded-For` 를 속여 횟수 제한을 피할 수 있다.
 - 학기와 이수 기준은 `semesters`, `programs`, `program_tracks`, `program_checklist_items` 테이블에서 고친다. 새 학기는 행을 추가한다.

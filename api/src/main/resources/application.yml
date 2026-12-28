@@ -51,7 +51,8 @@ app:
     reuse-grace: 30s
   verification-token-ttl: 10m
   portal:
-    mode: ${PORTAL_MODE:sejong}
+    # mock 또는 sejong. 기본값이 없어 정하지 않으면 시작하지 않는다
+    client: ${PORTAL_CLIENT:}
     login-url: https://portal.sejong.ac.kr/jsp/login/login_action.jsp
     sso-url: https://classic.sejong.ac.kr/_custom/sejong/sso/sso-return.jsp?returnUrl=https://classic.sejong.ac.kr/classic/index.do
     status-url: https://classic.sejong.ac.kr/classic/reading/status.do

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sjcstp.tutoring.config.AppProperties;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -21,17 +23,25 @@ class PortalConfigTest {
             .withUserConfiguration(TestApp.class)
             .withPropertyValues("JWT_SECRET=x");
 
-    @Test
-    void prod_에서_모의_인증을_고르면_시작하지_않는다() {
-        runner.withPropertyValues("spring.profiles.active=prod", "PORTAL_MODE=mock")
-                .run(c -> assertThat(c).getFailure().rootCause().hasMessageContaining("모의 포털 인증"));
+    private ApplicationContextRunner with(String profiles, String client) {
+        var r = runner.withPropertyValues("spring.profiles.active=" + profiles);
+        return client == null ? r : r.withPropertyValues("PORTAL_CLIENT=" + client);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"prod,", "dev,", "default,", "prod, mock", "dev, mock", "default, mock", "'local,prod', mock", "'local,dev', mock"})
+    void 배포_프로필에서_값이_없거나_모의_인증이면_시작하지_않는다(String profiles, String client) {
+        with(profiles, client).run(c -> assertThat(c).getFailure().rootCause().hasMessageContaining("PORTAL_CLIENT"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"prod", "dev", "local"})
+    void 실제_포털은_어디서나_고를_수_있다(String profile) {
+        with(profile, "sejong").run(c -> assertThat(c.getBean(PortalClient.class)).isInstanceOf(SejongPortalClient.class));
     }
 
     @Test
-    void prod_의_기본값은_실제_포털이고_dev_는_모의_인증이다() {
-        runner.withPropertyValues("spring.profiles.active=prod")
-                .run(c -> assertThat(c.getBean(PortalClient.class)).isInstanceOf(SejongPortalClient.class));
-        runner.withPropertyValues("spring.profiles.active=dev")
-                .run(c -> assertThat(c.getBean(PortalClient.class)).isInstanceOf(MockPortalClient.class));
+    void local_의_기본값은_모의_인증이다() {
+        with("local", null).run(c -> assertThat(c.getBean(PortalClient.class)).isInstanceOf(MockPortalClient.class));
     }
 }

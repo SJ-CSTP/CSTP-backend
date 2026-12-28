@@ -1,4 +1,2 @@
 app:
   behind-proxy: true
-  portal:
-    mode: ${PORTAL_MODE:mock}

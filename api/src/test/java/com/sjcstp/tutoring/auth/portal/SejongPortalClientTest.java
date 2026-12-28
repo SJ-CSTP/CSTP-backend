@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sjcstp.tutoring.common.ApiException;
 import com.sjcstp.tutoring.config.AppProperties.Portal;
-import com.sjcstp.tutoring.config.AppProperties.PortalMode;
+import com.sjcstp.tutoring.config.AppProperties.PortalType;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -92,7 +92,7 @@ class SejongPortalClientTest {
 
     private SejongPortalClient client() {
         var base = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new SejongPortalClient(new Portal(PortalMode.SEJONG,
+        return new SejongPortalClient(new Portal(PortalType.SEJONG,
                 URI.create(base + "/login"), URI.create(base + "/sso"), URI.create(base + "/status"), Duration.ofSeconds(2)));
     }
 

@@ -17,4 +17,4 @@ management:
     port: 18081
 app:
   portal:
-    mode: ${PORTAL_MODE:mock}
+    client: ${PORTAL_CLIENT:mock}
