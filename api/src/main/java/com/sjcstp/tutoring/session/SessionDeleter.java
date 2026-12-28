@@ -46,6 +46,11 @@ class SessionDeleter {
         for (var table : CHILD_TABLES) jdbc.sql("delete from " + table + " where session_id = ?").param(sessionId).update();
         // 과제는 남기고 연결만 푼다
         jdbc.sql("update assignments set session_id = null where session_id = ?").param(sessionId).update();
+        // 회차 알림은 팀의 멤버에게만 있다
+        jdbc.sql("""
+                delete from notifications
+                where user_id in (select user_id from memberships where team_id = :teamId) and link like :link""")
+                .param("teamId", session.getTeamId()).param("link", "/teams/%d/sessions/%d/%%".formatted(session.getTeamId(), sessionId)).update();
         jdbc.sql("delete from sessions where id = ?").param(sessionId).update();
         // 번호가 겹치지 않게 작은 번호부터 당긴다
         jdbc.sql("update sessions set number = number - 1 where team_id = ? and number > ? order by number")

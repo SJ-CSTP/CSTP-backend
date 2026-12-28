@@ -6,6 +6,8 @@ import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 
 import com.sjcstp.tutoring.common.ApiException;
+import com.sjcstp.tutoring.evidence.EvidenceRepository;
+import com.sjcstp.tutoring.evidence.EvidenceSource;
 import com.sjcstp.tutoring.evidence.EvidenceViews;
 import com.sjcstp.tutoring.reporting.ReportStatus;
 import com.sjcstp.tutoring.reporting.WeeklyReportRepository;
@@ -38,6 +40,7 @@ class SessionService {
     private final SessionCorrectionRepository corrections;
     private final WeeklyReportRepository reports;
     private final EvidenceViews evidences;
+    private final EvidenceRepository evidenceRows;
     private final MembershipRepository memberships;
     private final TeamRepository teams;
     private final UserRepository users;
@@ -79,6 +82,9 @@ class SessionService {
 
     public SessionResponse changePlace(long sessionId, PlaceRequest request, long userId) {
         var session = sessionAccess.lockEditable(sessionId, userId);
+        if (request.mode() == SessionMode.OFFLINE && evidenceRows.existsBySessionIdAndSource(sessionId, EvidenceSource.SCREEN)) {
+            throw ApiException.badRequest("SCREEN_ONLY_ONLINE", "화면 캡처 사진이 있어 대면으로 바꿀 수 없습니다. 사진을 다시 찍은 뒤 바꿔 주세요.");
+        }
         session.changePlace(request.mode(), request.place(), request.onlineTool());
         return view(session, true);
     }
@@ -92,6 +98,7 @@ class SessionService {
             throw ApiException.badRequest("INVALID_END_TIME", "종료 시각은 시작보다 뒤이고 지금 종료 시각보다 앞이어야 합니다.");
         }
         session.endAt(endedAt);
+        attendances.moveLateTo(sessionId, endedAt);
         record(session, userId, Type.END_TIME, Map.of("from", before.toString(), "to", endedAt.toString()));
         return view(session, true);
     }

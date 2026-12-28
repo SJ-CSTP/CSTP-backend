@@ -1,6 +1,7 @@
 package com.sjcstp.tutoring.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.fileupload.impl.FileCountLimitExceededException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -47,6 +49,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         // 기본 문구는 영어이거나 필드를 알 수 없으므로 직접 적은 문구만 화면에 보낸다
         var message = error != null && !error.isBindingFailure() ? error.getDefaultMessage() : "입력 값을 확인해 주세요.";
         return ResponseEntity.badRequest().body(ErrorResponse.of(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message));
+    }
+
+    /** 톰캣은 파일 개수가 넘쳐도 크기가 넘친 것과 같은 예외로 알려 준다. */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (e.getMostSpecificCause() instanceof FileCountLimitExceededException) {
+            return ResponseEntity.badRequest().body(ErrorResponse.of(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "한 번에 올릴 수 있는 파일 개수를 넘었습니다."));
+        }
+        return super.handleMaxUploadSizeExceededException(e, headers, status, request);
     }
 
     @Override

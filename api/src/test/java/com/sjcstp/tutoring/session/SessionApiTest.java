@@ -6,6 +6,7 @@ import com.sjcstp.tutoring.evidence.TestImages;
 import com.sjcstp.tutoring.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.StreamSupport;
@@ -171,6 +172,36 @@ class SessionApiTest extends IntegrationTest {
     }
 
     @Test
+    void 종료_시각을_앞당기면_늦은_출석도_맞춘다() {
+        var s = start();
+        var code = s.get("attendanceCode").asString();
+        attend(s, tutee, code);
+        advance(Duration.ofMinutes(100));
+        attend(s, userToken(3), code);
+        post(path(s, "/end"), tutor, null);
+        var attendances = patch(path(s, "/end-time"), tutor, "{\"endedAt\":\"2027-03-10T02:30:30Z\"}").body().get("attendances");
+        assertThat(attendances.get(0).get("attendedAt").asString()).isEqualTo("2027-03-10T01:00:30Z");
+        assertThat(attendances.get(1).get("attendedAt").asString()).isEqualTo("2027-03-10T02:30:30Z");
+        assertThat(get(path(s, ""), tutor).body().get("attendances")).isEqualTo(attendances);
+        assertThat(get(path(s, ""), tutor).body().get("durationMinutes").asInt()).isEqualTo(90);
+    }
+
+    @Test
+    void 회차를_지우면_그_회차의_알림도_지운다() {
+        var first = ended(100);
+        var second = ended(100);
+        for (var link : List.of("/teams/%d/sessions/%d/report".formatted(teamId, first.get("id").asLong()),
+                "/teams/%d/sessions/%d/report".formatted(teamId, second.get("id").asLong()),
+                "/teams/%d/sessions/%d0/report".formatted(teamId, first.get("id").asLong()), "/teams/" + teamId)) {
+            jdbc.update("insert into notifications (user_id, message, link, is_read, dedupe_key, created_at) values (?, 'm', ?, false, ?, now(6))",
+                    user(1).getId(), link, link);
+        }
+        delete(path(first, ""), tutor);
+        assertThat(jdbc.queryForList("select link from notifications", String.class)).hasSize(3)
+                .noneMatch(l -> l.contains("/sessions/" + first.get("id").asLong() + "/"));
+    }
+
+    @Test
     void 출석을_직접_넣고_뺀다() {
         var s = ended(100);
         var target = user(2).getId();
@@ -261,6 +292,39 @@ class SessionApiTest extends IntegrationTest {
         assertThat(delete(path(s, "/evidences/" + second.get("id").asLong()), tutor).status()).isEqualTo(204);
         assertThat(delete(path(s, "/evidences/" + second.get("id").asLong()), tutor).status()).isEqualTo(204);
         assertThat(get(path(s, ""), tutor).body().get("evidences")).hasSize(1);
+    }
+
+    /** 앞 회차를 지우면 번호가 당겨지므로 사진에는 번호를 새기지 않는다. */
+    @Test
+    void 워터마크에_회차_번호가_없다() {
+        var first = start();
+        post(path(first, "/end"), tutor, null);
+        var one = download(photo(first, "GROUP", "CAMERA").body().get("imageUrl").asString()).body();
+        var two = download(photo(start(), "GROUP", "CAMERA").body().get("imageUrl").asString()).body();
+        assertThat(two).isEqualTo(one);
+    }
+
+    @Test
+    void 화면_캡처가_있으면_대면으로_바꿀_수_없다() {
+        var s = start();
+        patch(path(s, "/place"), tutor, "{\"mode\":\"ONLINE\",\"onlineTool\":\"Zoom\"}");
+        photo(s, "GROUP", "SCREEN");
+        photo(s, "CONTENT", "CAMERA");
+        assertThat(patch(path(s, "/place"), tutor, OFFLINE).code()).isEqualTo("SCREEN_ONLY_ONLINE");
+        assertThat(get(path(s, ""), tutor).body().get("mode").asString()).isEqualTo("ONLINE");
+        assertThat(patch(path(s, "/place"), tutor, "{\"mode\":\"ONLINE\"}").status()).isEqualTo(200);
+        photo(s, "GROUP", "CAMERA");
+        assertThat(patch(path(s, "/place"), tutor, OFFLINE).status()).isEqualTo(200);
+    }
+
+    @Test
+    void 파일_수가_너무_많으면_400() {
+        var parts = new ArrayList<Object>(List.of("kind=GROUP", "source=CAMERA"));
+        for (var i = 0; i < 60; i++) parts.add(new Part("image", i + ".jpg", "image/jpeg", new byte[] {1}));
+        var res = upload(path(start(), "/evidences"), tutor, parts.toArray());
+        assertThat(res.status()).isEqualTo(400);
+        assertThat(res.code()).isEqualTo("VALIDATION_FAILED");
+        assertThat(res.text()).contains("개수");
     }
 
     @Test

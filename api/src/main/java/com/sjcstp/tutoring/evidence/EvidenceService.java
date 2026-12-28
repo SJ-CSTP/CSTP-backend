@@ -45,12 +45,13 @@ class EvidenceService {
         requireSourceAllowed(session, source);
 
         var teamName = teams.findById(session.getTeamId()).orElseThrow().getName();
-        var body = image.process(bytes(file), List.of(STAMP.format(capturedAt), teamName + " " + session.getNumber() + "회차"));
+        // 회차 번호는 앞 회차를 지우면 바뀌므로 새기지 않는다
+        var body = image.process(bytes(file), List.of(STAMP.format(capturedAt), teamName));
         // evidence/ 아래는 저장소 수명주기 정책으로 지워진다
         var key = "evidence/%d/%d/%s.jpg".formatted(session.getTeamId(), sessionId, UUID.randomUUID());
         storage.put(key, body, CONTENT_TYPE);
         try {
-            var saved = tx.execute(status -> replace(session, kind, source, key, capturedAt, userId));
+            var saved = tx.execute(status -> replace(sessionId, kind, source, key, capturedAt, userId));
             if (saved.replacedKey() != null) storage.deleteQuietly(List.of(saved.replacedKey()));
             return saved.response();
         } catch (RuntimeException e) {
@@ -59,11 +60,9 @@ class EvidenceService {
         }
     }
 
-    private Saved replace(Session before, EvidenceKind kind, EvidenceSource source, String key, Instant capturedAt, long userId) {
-        var session = access.lockEditable(before.getId(), userId);
+    private Saved replace(long sessionId, EvidenceKind kind, EvidenceSource source, String key, Instant capturedAt, long userId) {
+        var session = access.lockEditable(sessionId, userId);
         requireSourceAllowed(session, source);
-        // 처리하는 사이에 앞 회차가 지워져 번호가 바뀌면 워터마크와 어긋난다
-        if (session.getNumber() != before.getNumber()) throw ApiException.conflict("CONFLICT", "회차 번호가 바뀌었습니다. 다시 촬영해 주세요.");
         var old = evidences.findBySessionIdAndKind(session.getId(), kind).orElse(null);
         if (old != null) {
             evidences.delete(old);
