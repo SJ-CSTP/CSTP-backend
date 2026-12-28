@@ -6,6 +6,10 @@ spring:
       maximum-pool-size: 20
       # 팀을 잠근 뒤에 읽은 값이 항상 최신이어야 한다(기본값인 REPEATABLE READ 는 첫 조회 시점을 본다)
       transaction-isolation: TRANSACTION_READ_COMMITTED
+  jackson:
+    deserialization:
+      # 2.7 을 2 로 받지 않는다
+      accept-float-as-int: false
   jpa:
     open-in-view: false
     hibernate:

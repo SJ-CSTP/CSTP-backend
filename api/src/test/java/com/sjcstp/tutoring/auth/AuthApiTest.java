@@ -221,6 +221,9 @@ class AuthApiTest extends IntegrationTest {
     void 학년을_고친다() {
         var token = signedUp().get("accessToken").asString();
         assertThat(patch("/api/users/me", token, "{\"grade\":3}").body().get("grade").asInt()).isEqualTo(3);
+        assertThat(patch("/api/users/me", token, "{}").body().get("grade").asInt()).as("안 보낸 칸은 그대로").isEqualTo(3);
+        assertThat(patch("/api/users/me", token, "{\"grade\":2.7}").code()).isEqualTo("VALIDATION_FAILED");
+        assertThat(get("/api/users/me", token).body().get("grade").asInt()).isEqualTo(3);
         assertThat(patch("/api/users/me", token, "{\"grade\":0}").code()).isEqualTo("VALIDATION_FAILED");
         assertThat(patch("/api/users/me", token, "{\"grade\":null}").body().get("grade").isNull()).isTrue();
         assertThat(get("/api/users/me", token).body().get("grade").isNull()).isTrue();

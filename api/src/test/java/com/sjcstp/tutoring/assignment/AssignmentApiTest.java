@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sjcstp.tutoring.evidence.TestImages;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,7 +47,8 @@ class AssignmentApiTest extends AssignmentTestBase {
     @ValueSource(strings = {
         "\"timeLimitMs\":1000 -> \"timeLimitMs\":99", "\"timeLimitMs\":1000 -> \"timeLimitMs\":10001",
         "\"memoryLimitMb\":128 -> \"memoryLimitMb\":15", "\"memoryLimitMb\":128 -> \"memoryLimitMb\":null",
-        "\"maxScore\":10 -> \"maxScore\":0", "\"maxScore\":10 -> \"maxScore\":101", "\"title\":\"두 수의 합\" -> \"title\":\" \"",
+        "\"maxScore\":10 -> \"maxScore\":0", "\"maxScore\":10 -> \"maxScore\":101", "\"title\":\"두 수의 합\" -> \"title\":\" \"", "\"title\":\"두 수의 합\" -> \"title\":\"\\u0000\"",
+        "\"description\":\"설명\" -> \"description\":\"\\u0000\"", "\"maxScore\":10 -> \"maxScore\":9.5",
         "\"dueAt\":\"2027-03-11T01:00:00Z\" -> \"dueAt\":null", "\"sessionId\":null -> \"sessionId\":999999",
         "\"hidden\":false}] -> \"hidden\":false},null]",
     })
@@ -65,6 +67,21 @@ class AssignmentApiTest extends AssignmentTestBase {
         assertThat(post(url, tutor, body("CODE", "[]")).code()).isEqualTo("VALIDATION_FAILED");
         assertThat(post(url, tutor, body("CODE", "[" + (one + ",").repeat(20) + one + "]")).code()).isEqualTo("VALIDATION_FAILED");
         assertThat(post(url, tutor, body("CODE", "[" + (one + ",").repeat(19) + one + "]")).status()).isEqualTo(201);
+    }
+
+    /** 큐와 채점 워커의 메모리를 지킨다. 글자 수가 아니라 UTF-8 바이트로 센다. */
+    @Test
+    void 테스트케이스는_칸마다_64KB_합계_1MB_까지() {
+        var url = "/api/teams/" + teamId + "/assignments";
+        var one = "{\"input\":\"%s\",\"expectedOutput\":\"%s\",\"hidden\":false}";
+        var kb64 = "a".repeat(64 * 1024);
+        assertThat(post(url, tutor, body("CODE", "[" + one.formatted(kb64, kb64) + "]")).status()).isEqualTo(201);
+        for (var bad : List.of(one.formatted(kb64 + "a", ""), one.formatted("", kb64 + "a"), one.formatted("가".repeat(21_846), ""))) {
+            assertThat(post(url, tutor, body("CODE", "[" + bad + "]")).code()).isEqualTo("VALIDATION_FAILED");
+        }
+        var full = String.join(",", Collections.nCopies(8, one.formatted(kb64, kb64)));
+        assertThat(post(url, tutor, body("CODE", "[" + full + "]")).status()).isEqualTo(201);
+        assertThat(post(url, tutor, body("CODE", "[" + full + "," + one.formatted("", "a") + "]")).code()).isEqualTo("VALIDATION_FAILED");
     }
 
     @Test

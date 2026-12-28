@@ -1,6 +1,7 @@
 package com.sjcstp.tutoring.assignment;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sjcstp.tutoring.common.InputText;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -11,11 +12,9 @@ import java.time.Instant;
 import java.util.List;
 
 final class AssignmentDtos {
-    private static final int MAX_CASE_LENGTH = 64 * 1024;
-
     record TestCaseRequest(
-            @NotNull(message = "입력을 보내 주세요.") @Size(max = MAX_CASE_LENGTH, message = "입력은 64KB 까지입니다.") String input,
-            @NotNull(message = "기대 출력을 입력해 주세요.") @Size(max = MAX_CASE_LENGTH, message = "기대 출력은 64KB 까지입니다.") String expectedOutput,
+            @NotNull(message = "입력을 보내 주세요.") String input,
+            @NotNull(message = "기대 출력을 입력해 주세요.") String expectedOutput,
             boolean hidden) {}
 
     /** 제한과 테스트케이스는 코드 과제에서만 확인한다. */
@@ -28,7 +27,12 @@ final class AssignmentDtos {
             @NotNull(message = "만점을 정해 주세요.") @Min(value = 1, message = "만점은 1점 이상이어야 합니다.")
             @Max(value = 100, message = "만점은 100점 이하여야 합니다.") Integer maxScore,
             Integer timeLimitMs, Integer memoryLimitMb,
-            List<@NotNull @Valid TestCaseRequest> testCases) {}
+            List<@NotNull @Valid TestCaseRequest> testCases) {
+        CreateAssignmentRequest {
+            title = InputText.clean(title);
+            description = InputText.clean(description);
+        }
+    }
 
     record TestCaseResponse(long id, String input, String expectedOutput, boolean hidden) {
         static TestCaseResponse from(TestCase t) {

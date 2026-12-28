@@ -1,5 +1,6 @@
 package com.sjcstp.tutoring.place;
 
+import com.sjcstp.tutoring.common.InputText;
 import com.sjcstp.tutoring.common.LoginUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -24,7 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class FavoritePlaceController {
     public record FavoritePlaceRequest(
             @NotBlank(message = "건물을 입력해 주세요.") @Size(max = 100, message = "건물은 100자까지입니다.") String building,
-            @Size(max = 100, message = "상세 장소는 100자까지입니다.") String detail) {}
+            @Size(max = 100, message = "상세 장소는 100자까지입니다.") String detail) {
+        public FavoritePlaceRequest {
+            building = InputText.clean(building);
+            detail = detail == null ? "" : InputText.clean(detail);
+        }
+    }
 
     public record FavoritePlaceResponse(long id, String building, String detail) {
         static FavoritePlaceResponse from(FavoritePlace p) {
@@ -43,8 +49,7 @@ public class FavoritePlaceController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public FavoritePlaceResponse add(@LoginUser long userId, @Valid @RequestBody FavoritePlaceRequest request) {
-        var detail = request.detail() == null ? "" : request.detail().trim();
-        return FavoritePlaceResponse.from(places.save(new FavoritePlace(userId, request.building().trim(), detail, clock.instant())));
+        return FavoritePlaceResponse.from(places.save(new FavoritePlace(userId, request.building(), request.detail(), clock.instant())));
     }
 
     @DeleteMapping("/{id}")
