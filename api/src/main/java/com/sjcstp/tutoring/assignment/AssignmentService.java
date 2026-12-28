@@ -13,11 +13,13 @@ import com.sjcstp.tutoring.session.Session;
 import com.sjcstp.tutoring.session.SessionRepository;
 import com.sjcstp.tutoring.team.TeamAccess;
 import com.sjcstp.tutoring.team.TeamRepository;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 class AssignmentService {
+    /** 채점 요청 하나가 큐와 워커의 메모리를 너무 쓰지 않게 막는다. */
+    private static final int MAX_CASE_BYTES = 64 * 1024;
+    private static final int MAX_TOTAL_BYTES = 1024 * 1024;
     private static final int DEFAULT_TIME_LIMIT_MS = 1000;
     private static final int DEFAULT_MEMORY_LIMIT_MB = 128;
 
@@ -60,7 +65,7 @@ class AssignmentService {
         }
         var isCode = request.type() == AssignmentType.CODE;
         if (isCode) requireLimits(request);
-        var a = assignments.save(new Assignment(teamId, request.sessionId(), request.title().trim(), request.description().trim(),
+        var a = assignments.save(new Assignment(teamId, request.sessionId(), request.title(), request.description(),
                 request.type(), request.dueAt(), request.maxScore(),
                 isCode ? request.timeLimitMs() : DEFAULT_TIME_LIMIT_MS,
                 isCode ? request.memoryLimitMb() : DEFAULT_MEMORY_LIMIT_MB, clock.instant()));
@@ -76,6 +81,10 @@ class AssignmentService {
         var ok = r.testCases() != null && between(r.testCases().size(), 1, 20)
                 && between(r.timeLimitMs(), 100, 10_000) && between(r.memoryLimitMb(), 16, 512);
         if (!ok) throw ApiException.validation("테스트케이스는 1~20개, 시간 제한은 100~10000ms, 메모리 제한은 16~512MB 여야 합니다.");
+        var sizes = r.testCases().stream().flatMap(t -> Stream.of(t.input(), t.expectedOutput()))
+                .mapToInt(s -> s.getBytes(StandardCharsets.UTF_8).length).toArray();
+        if (IntStream.of(sizes).anyMatch(n -> n > MAX_CASE_BYTES)) throw ApiException.validation("테스트케이스의 입력과 기대 출력은 각각 64KB 까지입니다.");
+        if (IntStream.of(sizes).sum() > MAX_TOTAL_BYTES) throw ApiException.validation("한 과제의 테스트케이스는 모두 더해 1MB 까지입니다.");
     }
 
     private static boolean between(Integer n, int min, int max) {
