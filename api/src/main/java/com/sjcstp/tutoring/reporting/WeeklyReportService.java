@@ -26,6 +26,7 @@ import com.sjcstp.tutoring.user.User;
 import java.time.Clock;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -63,12 +64,19 @@ class WeeklyReportService {
 
     @Transactional(readOnly = true)
     public WeeklyReportResponse get(long sessionId, long userId) {
-        return load(sessionId, userId).view();
+        var session = requireEnded(access.asMember(sessionId, userId));
+        var people = people(session);
+        var tutor = people.tutor().getId() == userId;
+        // 활동평가의 문장, 점수, 코멘트는 튜터와 본인만 본다
+        return view(session, people, e -> tutor || e.userId() == userId);
     }
 
+    /** 문서에 넣을 전체 내용. 활동평가가 들어가는 양식은 튜터만 받는다. */
     @Transactional(readOnly = true)
-    public Loaded load(long sessionId, long userId) {
-        var session = requireEnded(access.asMember(sessionId, userId));
+    public Loaded loadForDocument(long sessionId, long userId) {
+        var session = access.asMember(sessionId, userId);
+        if (requiresEvaluation(team(session))) access.asTutor(sessionId, userId);
+        requireEnded(session);
         var people = people(session);
         return new Loaded(view(session, people), people.participants());
     }
@@ -148,6 +156,10 @@ class WeeklyReportService {
     }
 
     private WeeklyReportResponse view(Session s, People people) {
+        return view(s, people, e -> true);
+    }
+
+    private WeeklyReportResponse view(Session s, People people, Predicate<EvaluationResponse> visible) {
         var team = team(s);
         var report = reports.findBySessionId(s.getId()).orElse(null);
         var w = report == null ? new WeeklyReport(s.getId()) : report;
@@ -161,7 +173,7 @@ class WeeklyReportService {
                 people.participants().stream().map(u -> new Participant(u.getName(), u.getDepartment())).toList(),
                 people.absentees().stream().map(User::getName).toList(), photos(s.getId()),
                 w.getLearningMethod(), w.getTextbook(), w.getTopic(), w.getContent(), w.getAchievements(), w.getSuggestions(),
-                w.getNextPlan(), w.getTutorEvaluation(), evaluated, w.getStatus(),
+                w.getNextPlan(), w.getTutorEvaluation(), evaluated.stream().filter(visible).toList(), w.getStatus(),
                 w.getUpdatedAt() == null ? s.getEndedAt() : w.getUpdatedAt());
     }
 

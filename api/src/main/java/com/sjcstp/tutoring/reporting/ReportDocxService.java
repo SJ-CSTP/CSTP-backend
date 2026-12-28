@@ -42,7 +42,7 @@ class ReportDocxService {
     private final ReportGenerator generator = new DocxReportGenerator();
 
     Document weekly(long sessionId, long userId) {
-        var loaded = weekly.load(sessionId, userId);
+        var loaded = weekly.loadForDocument(sessionId, userId);
         var r = loaded.view();
         var people = loaded.participants().stream().map(ReportDocxService::person).toList();
         var body = generator.weekly(new WeeklyReportData(

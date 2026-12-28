@@ -206,6 +206,41 @@ class ReportApiTest extends IntegrationTest {
     }
 
     @Test
+    void 튜티는_자기_활동평가만_본다() {
+        var s = endedSession(teamId);
+        var a = assignment(s, "손풀이");
+        grade(submit(a, 2), 8, "COMMENT_FOR_2");
+        grade(submit(a, 3), 3, "COMMENT_FOR_3");
+        photos(s);
+        save(s);
+        assertOwnEvaluationOnly(s);
+        // 제출하면 굳은 문장을 보여 주는데 거기에도 모두의 평가가 있다
+        post(report(s) + "/submit", tutor, null);
+        assertOwnEvaluationOnly(s);
+
+        for (var path : List.of("/api/teams/" + teamId, "/api/teams/" + teamId + "/dashboard", "/api/teams/" + teamId + "/sessions",
+                "/api/sessions/" + s, "/api/teams/" + teamId + "/assignments", "/api/assignments/" + a,
+                "/api/assignments/" + a + "/submissions/me", "/api/notifications")) {
+            var res = get(path, tutee);
+            assertThat(res.status()).as(path).isEqualTo(200);
+            assertThat(res.text()).as(path).doesNotContain("COMMENT_FOR_3", "3/10");
+        }
+        // 나중에 들어온 튜티는 이 회차에 자기 평가가 없다
+        join(teamId, 4);
+        assertThat(get(report(s), userToken(4)).body().get("tuteeEvaluations")).isEmpty();
+    }
+
+    private void assertOwnEvaluationOnly(long sessionId) {
+        assertThat(get(report(sessionId), tutor).body().get("tuteeEvaluations")).hasSize(2);
+        for (var n : List.of(2, 3)) {
+            var res = get(report(sessionId), userToken(n));
+            assertThat(res.body().get("tuteeEvaluations")).hasSize(1);
+            assertThat(res.body().get("tuteeEvaluations").get(0).get("userId").asLong()).isEqualTo(user(n).getId());
+            assertThat(res.text()).contains("COMMENT_FOR_" + n).doesNotContain("COMMENT_FOR_" + (5 - n));
+        }
+    }
+
+    @Test
     void 제출과_삭제가_겹쳐도_하나만_된다() throws Exception {
         for (var round = 0; round < 3; round++) {
             var s = endedSession(teamId);
@@ -313,7 +348,7 @@ class ReportApiTest extends IntegrationTest {
         var s = endedSession(teamId);
         photos(s);
         put(report(s), tutor, BODY.formatted("{{topic}} <b>", "줄1\\n줄2 😀", ""));
-        var weekly = docx(report(s) + "/docx", tutee);
+        var weekly = docx(report(s) + "/docx", tutor);
         assertThat(weekly.fileName()).isEqualTo("[고양이] 27-1 창의나눔튜터링(신입생SW역량) 1주차 주간학습보고서.docx");
         assertThat(weekly.text()).contains("고양이", "사용자3", "{{topic}} &lt;b>", "줄2 😀", "다음 계획");
         var result = docx("/api/teams/" + teamId + "/result-report/docx", tutor);
@@ -340,10 +375,12 @@ class ReportApiTest extends IntegrationTest {
         join(id, 2);
         var s = endedSession(id);
         assertThat(get(report(s), tutor).body().get("tuteeEvaluations")).isEmpty();
-        var weekly = docx(report(s) + "/docx", tutor);
+        // 재학생 주간보고서에는 활동평가가 없어 튜티도 받는다
+        var weekly = docx(report(s) + "/docx", tutee);
         assertThat(weekly.disposition()).startsWith("attachment;").doesNotContain("Set-Cookie:", "\r", "\n");
         assertThat(weekly.fileName()).endsWith("한글]1회차.docx").doesNotContain("/", "\"");
-        assertThat(docx("/api/teams/" + id + "/result-report/docx", tutor).fileName()).startsWith("결과보고서_a").endsWith("한글.docx");
+        assertThat(docx("/api/teams/" + id + "/result-report/docx", tutor).fileName())
+                .startsWith("[a").endsWith("한글]창의나눔튜터링_결과보고서(튜터용).docx");
         assertThat(get("/api/teams/" + id + "/essay/docx", tutee).code()).isEqualTo("ESSAY_NOT_SUPPORTED");
     }
 
@@ -401,7 +438,7 @@ class ReportApiTest extends IntegrationTest {
         "PUT  | /api/sessions/{s}/weekly-report         | {} | 403",
         "POST | /api/sessions/{s}/weekly-report/submit  |    | 403",
         "POST | /api/sessions/{s}/weekly-report/reopen  |    | 403",
-        "GET  | /api/sessions/{s}/weekly-report/docx    |    | 200",
+        "GET  | /api/sessions/{s}/weekly-report/docx    |    | 403",
         "GET  | /api/teams/{t}/dashboard                |    | 200",
         "PUT  | /api/teams/{t}/checklist/OT             | {\"done\":true} | 403",
         "GET  | /api/teams/{t}/result-report            |    | 403",
