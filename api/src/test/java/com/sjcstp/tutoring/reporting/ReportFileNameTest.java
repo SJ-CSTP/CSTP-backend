@@ -26,13 +26,14 @@ class ReportFileNameTest {
         assertThat(ReportFileName.weekly(ProgramType.STUDENT_LEARNING, null, "고양이", 4, DATE)).isEqualTo("[고양이]4회차.docx");
         assertThat(ReportFileName.weekly(ProgramType.FRESHMAN_SW, 3, "고양이", 4, DATE))
                 .isEqualTo("[고양이] 27-1 창의나눔튜터링(신입생SW역량) 4주차 주간학습보고서.docx");
-        assertThat(ReportFileName.result(ProgramType.STUDENT_LEARNING, "고양이", DATE)).isEqualTo("결과보고서_고양이.docx");
+        assertThat(ReportFileName.result(ProgramType.STUDENT_LEARNING, "고양이", DATE)).isEqualTo("[고양이]창의나눔튜터링_결과보고서(튜터용).docx");
         assertThat(ReportFileName.result(ProgramType.FRESHMAN_SW, "고양이", DATE)).isEqualTo("[고양이] 27-1 창의나눔튜터링(신입생SW역량) 결과보고서.docx");
         assertThat(ReportFileName.essay("고양이", "박튜티", DATE)).isEqualTo("[고양이] 박튜티_27-1 창의나눔튜터링(신입생SW역량) 튜티 소감문.docx");
     }
 
     @Test
     void 파일_이름에_쓸_수_없는_문자를_바꾼다() {
-        assertThat(ReportFileName.result(ProgramType.STUDENT_LEARNING, "../a\\b:\"c\"\r\nX", DATE)).isEqualTo("결과보고서_.._a_b__c___X.docx");
+        assertThat(ReportFileName.result(ProgramType.STUDENT_LEARNING, "../a\\b:\"c\"\r\nX", DATE))
+                .isEqualTo("[.._a_b__c___X]창의나눔튜터링_결과보고서(튜터용).docx");
     }
 }

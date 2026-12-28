@@ -15,7 +15,7 @@ final class ReportFileName {
     static String result(ProgramType program, String teamName, Instant date) {
         return clean(program == ProgramType.FRESHMAN_SW
                 ? "[%s] %s 결과보고서.docx".formatted(teamName, freshmanTitle(date))
-                : "결과보고서_%s.docx".formatted(teamName));
+                : "[%s]창의나눔튜터링_결과보고서(튜터용).docx".formatted(teamName));
     }
 
     static String essay(String teamName, String tuteeName, Instant date) {
