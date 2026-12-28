@@ -33,7 +33,10 @@ class JudgeEventListener implements SmartLifecycle {
 
     @Override
     public void start() {
-        thread = Thread.ofPlatform().name("judge-events").start(this::run);
+        // 먼저 등록하고 시작한다. 새 스레드가 등록보다 앞서 돌면 멈추라는 뜻으로 알고 끝나 버린다
+        var created = Thread.ofPlatform().name("judge-events").unstarted(this::run);
+        thread = created;
+        created.start();
     }
 
     @Override
@@ -50,23 +53,31 @@ class JudgeEventListener implements SmartLifecycle {
 
     @Override
     public boolean isRunning() {
-        return thread != null;
+        var current = thread;
+        return current != null && current.isAlive();
     }
 
     private void run() {
-        var restore = true;
-        while (thread == Thread.currentThread()) {
-            try {
-                if (restore) restoreProcessing();
-                restore = false;
-                var body = redis.opsForList().move(JudgeQueues.EVENTS, Direction.RIGHT, JudgeQueues.EVENTS_PROCESSING, Direction.LEFT, WAIT);
-                if (body != null) handle(body);
-            } catch (RuntimeException e) {
-                // Redis 나 DB 가 잠깐 끊긴 경우. 꺼낸 이벤트를 되돌려 다시 읽는다
-                log.warn("채점 이벤트를 처리하지 못해 다시 시도함: {}", e.toString());
-                restore = true;
-                sleep();
-            }
+        try {
+            var restore = true;
+            while (thread == Thread.currentThread()) restore = !readOne(restore);
+        } finally {
+            if (thread == Thread.currentThread()) log.error("채점 이벤트 읽기가 멈춤. 서버를 다시 켜야 채점 결과가 반영된다");
+        }
+    }
+
+    /** @return 문제없이 읽었는지. 아니면 다음에 꺼낸 이벤트를 되돌리고 다시 읽는다 */
+    private boolean readOne(boolean restore) {
+        try {
+            if (restore) restoreProcessing();
+            var body = redis.opsForList().move(JudgeQueues.EVENTS, Direction.RIGHT, JudgeQueues.EVENTS_PROCESSING, Direction.LEFT, WAIT);
+            if (body != null) handle(body);
+            return true;
+        } catch (RuntimeException | Error e) {
+            // Redis 나 DB 가 잠깐 끊긴 경우. 여기서 끝나면 채점 결과가 더는 반영되지 않으므로 Error 도 잡는다
+            log.warn("채점 이벤트를 처리하지 못해 다시 시도함: {}", e.toString());
+            sleep();
+            return false;
         }
     }
 
