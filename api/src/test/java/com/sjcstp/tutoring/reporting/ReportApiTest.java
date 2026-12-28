@@ -146,6 +146,9 @@ class ReportApiTest extends IntegrationTest {
         assertThat(post(report(s) + "/submit", tutor, null).code()).isEqualTo("EVIDENCE_REQUIRED");
         photos(s);
         assertThat(post(report(s) + "/submit", tutor, null).code()).isEqualTo("REPORT_INCOMPLETE");
+        assertThat(put(report(s), tutor, BODY.formatted("가".repeat(201), "내용", "")).code()).isEqualTo("VALIDATION_FAILED");
+        put(report(s), tutor, BODY.formatted("\\u0000", "내용", ""));
+        assertThat(post(report(s) + "/submit", tutor, null).code()).isEqualTo("REPORT_INCOMPLETE");
         put(report(s), tutor, BODY.formatted("주제", " ", ""));
         assertThat(post(report(s) + "/submit", tutor, null).code()).isEqualTo("REPORT_INCOMPLETE");
         assertThat(post(report(s) + "/reopen", tutor, null).code()).isEqualTo("REPORT_NOT_SUBMITTED");

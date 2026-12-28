@@ -4,6 +4,7 @@ import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toSet;
 
 import com.sjcstp.tutoring.common.ApiException;
+import com.sjcstp.tutoring.common.InputText;
 import com.sjcstp.tutoring.evidence.EvidenceKind;
 import com.sjcstp.tutoring.evidence.EvidenceResponse;
 import com.sjcstp.tutoring.evidence.EvidenceViews;
@@ -98,7 +99,7 @@ class WeeklyReportService {
         // 같은 사람이 두 번 오면 뒤의 것을 쓴다
         for (var input : inputs.stream().collect(toMap(EvaluationInput::userId, i -> i, (first, last) -> last)).values()) {
             if (!ids.contains(input.userId())) throw ApiException.validation("이 회차의 튜티가 아닌 사람의 활동평가가 있습니다.");
-            var text = input.text().trim();
+            var text = InputText.clean(input.text());
             var existing = saved.get(input.userId());
             if (text.isEmpty() || text.equals(EvaluationDrafts.text(sources.get(input.userId())))) {
                 if (existing != null) evaluations.delete(existing);
@@ -123,7 +124,7 @@ class WeeklyReportService {
         if (!kinds.containsAll(Set.of(EvidenceKind.values()))) {
             throw ApiException.badRequest("EVIDENCE_REQUIRED", "단체사진과 학습 내용 사진이 모두 있어야 완료할 수 있습니다.");
         }
-        if (report == null || report.getTopic().isBlank() || report.getContent().isBlank()) {
+        if (report == null || report.getTopic().isEmpty() || InputText.clean(report.getContent()).isEmpty()) {
             throw ApiException.badRequest("REPORT_INCOMPLETE", "주제와 내용을 입력하고 저장해 주세요.");
         }
         if (requiresEvaluation(team(session))) report.setSubmittedEvaluations(mapper.writeValueAsString(currentEvaluations(session, people)));

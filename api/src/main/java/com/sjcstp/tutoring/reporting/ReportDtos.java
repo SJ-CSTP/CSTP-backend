@@ -2,6 +2,7 @@ package com.sjcstp.tutoring.reporting;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.sjcstp.tutoring.assignment.AssignmentType;
+import com.sjcstp.tutoring.common.InputText;
 import com.sjcstp.tutoring.evidence.EvidenceResponse;
 import com.sjcstp.tutoring.program.ProgramType;
 import com.sjcstp.tutoring.program.TrackType;
@@ -42,7 +43,13 @@ final class ReportDtos {
             @Size(max = 5000, message = "개선점은 5000자까지입니다.") String suggestions,
             @Size(max = 1000, message = "다음 활동계획은 1000자까지입니다.") String nextPlan,
             @Size(max = 1000, message = "튜터 활동평가는 1000자까지입니다.") String tutorEvaluation,
-            List<@NotNull @Valid EvaluationInput> tuteeEvaluations) {}
+            List<@NotNull @Valid EvaluationInput> tuteeEvaluations) {
+        WeeklyReportRequest {
+            learningMethod = InputText.clean(learningMethod);
+            textbook = InputText.clean(textbook);
+            topic = InputText.clean(topic);
+        }
+    }
 
     record ResultRow(
             int sessionNumber, Instant date, Instant startedAt, Instant endedAt, int durationMinutes, String place, SessionMode mode,

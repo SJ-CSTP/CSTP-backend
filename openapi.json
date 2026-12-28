@@ -2088,6 +2088,10 @@
       "Member" : {
         "type" : "object",
         "properties" : {
+          "approvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "membershipId" : {
             "type" : "integer",
             "format" : "int64"
@@ -2621,17 +2625,13 @@
         "type" : "object",
         "properties" : {
           "expectedOutput" : {
-            "type" : "string",
-            "maxLength" : 65536,
-            "minLength" : 0
+            "type" : "string"
           },
           "hidden" : {
             "type" : "boolean"
           },
           "input" : {
-            "type" : "string",
-            "maxLength" : 65536,
-            "minLength" : 0
+            "type" : "string"
           }
         },
         "required" : [ "expectedOutput", "input" ]
