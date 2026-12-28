@@ -54,7 +54,7 @@ final class AssignmentDtos {
 
     record CodeRequest(@NotBlank(message = "언어를 보내 주세요.") String language, @NotBlank(message = "코드를 입력해 주세요.") String code) {}
 
-    record GradeRequest(Integer score, @Size(max = 5000, message = "코멘트는 5000자까지입니다.") String comment) {}
+    record GradeRequest(Integer score, @Size(max = 1000, message = "코멘트는 1000자까지입니다.") String comment) {}
 
     record FileResponse(long id, String name, String contentType, String url) {}
 

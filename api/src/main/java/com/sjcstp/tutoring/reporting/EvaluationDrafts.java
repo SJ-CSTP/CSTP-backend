@@ -1,5 +1,6 @@
 package com.sjcstp.tutoring.reporting;
 
+import static com.sjcstp.tutoring.reporting.ReportDtos.MAX_EVALUATION;
 import static java.util.stream.Collectors.toMap;
 
 import com.sjcstp.tutoring.assignment.Assignment;
@@ -9,6 +10,7 @@ import com.sjcstp.tutoring.assignment.Submission;
 import com.sjcstp.tutoring.assignment.SubmissionRepository;
 import com.sjcstp.tutoring.assignment.SubmissionResultRepository;
 import com.sjcstp.tutoring.assignment.SubmissionResultRepository.PassCount;
+import com.sjcstp.tutoring.common.InputText;
 import com.sjcstp.tutoring.reporting.ReportDtos.EvaluationSource;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,9 +52,17 @@ class EvaluationDrafts {
                 count == null ? null : count.getPassed(), count == null ? null : count.getTotal());
     }
 
-    /** 예: 두 수의 합: 8/10점, 테스트 5개 중 4개 통과. 코멘트 */
+    /**
+     * 예: 두 수의 합: 8/10점, 테스트 5개 중 4개 통과. 코멘트
+     * 그대로 저장할 수 있게 길이를 맞추고, 저장할 때와 같은 방법으로 정리한다.
+     */
     static String text(List<EvaluationSource> sources) {
-        return sources.stream().map(EvaluationDrafts::line).collect(Collectors.joining("\n"));
+        var text = sources.stream().map(EvaluationDrafts::line).collect(Collectors.joining("\n"));
+        if (text.length() > MAX_EVALUATION) {
+            var splitsEmoji = Character.isHighSurrogate(text.charAt(MAX_EVALUATION - 1));
+            text = text.substring(0, splitsEmoji ? MAX_EVALUATION - 1 : MAX_EVALUATION);
+        }
+        return InputText.clean(text);
     }
 
     private static String line(EvaluationSource s) {

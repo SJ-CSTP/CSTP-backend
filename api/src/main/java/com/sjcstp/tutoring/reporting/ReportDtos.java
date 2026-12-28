@@ -31,7 +31,9 @@ final class ReportDtos {
             String learningMethod, String textbook, String topic, String content, String achievements, String suggestions,
             String nextPlan, String tutorEvaluation, List<EvaluationResponse> tuteeEvaluations, ReportStatus status, Instant updatedAt) {}
 
-    record EvaluationInput(@NotNull Long userId, @NotNull @Size(max = 1000, message = "활동평가는 1000자까지입니다.") String text) {}
+    static final int MAX_EVALUATION = 1000;
+
+    record EvaluationInput(@NotNull Long userId, @NotNull @Size(max = MAX_EVALUATION, message = "활동평가는 1000자까지입니다.") String text) {}
 
     /** nextPlan, tutorEvaluation 이 없으면(null) 저장된 값을 그대로 둔다. */
     record WeeklyReportRequest(

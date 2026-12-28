@@ -205,6 +205,36 @@ class ReportApiTest extends IntegrationTest {
         assertThat(get(report(s), tutor).body().get("tuteeEvaluations").get(0).get("text").asString()).startsWith("손풀이: 3/10점. 다시");
     }
 
+    /** 화면은 튜터가 고친 항목만 보낸다. */
+    @Test
+    void 보내지_않은_활동평가는_그대로_둔다() {
+        var s = endedSession(teamId);
+        var edit = ",\"tuteeEvaluations\":[{\"userId\":%d,\"text\":\"%s\"}]";
+        put(report(s), tutor, BODY.formatted("주제", "내용", edit.formatted(user(2).getId(), "2번 문장")));
+        put(report(s), tutor, BODY.formatted("주제", "내용", edit.formatted(user(3).getId(), "3번 문장")));
+        // 빈 배열은 바꾼 것이 없다는 뜻이다
+        put(report(s), tutor, BODY.formatted("주제", "내용", ",\"tuteeEvaluations\":[]"));
+        var evaluations = put(report(s), tutor, BODY.formatted("주제", "내용", "")).body().get("tuteeEvaluations");
+        assertThat(evaluations.get(0).get("text").asString()).isEqualTo("2번 문장");
+        assertThat(evaluations.get(1).get("text").asString()).isEqualTo("3번 문장");
+    }
+
+    @Test
+    void 초안을_그대로_보내면_고친_것으로_보지_않는다() {
+        var s = endedSession(teamId);
+        var submission = submit(assignment(s, "과제"), 2);
+        assertThat(put("/api/submissions/" + submission + "/grade", tutor, "{\"score\":1,\"comment\":\"%s\"}".formatted("가".repeat(1001))).code())
+                .isEqualTo("VALIDATION_FAILED");
+        for (var comment : List.of("끝에 공백 \\n ", "😀".repeat(500))) {
+            grade(submission, 1, comment);
+            var draft = get(report(s), tutor).body().get("tuteeEvaluations").get(0).get("text");
+            var saved = put(report(s), tutor, BODY.formatted("주제", "내용", ",\"tuteeEvaluations\":[{\"userId\":%d,\"text\":%s}]"
+                    .formatted(user(2).getId(), draft)));
+            assertThat(saved.status()).isEqualTo(200);
+            assertThat(saved.body().get("tuteeEvaluations").get(0).get("editedByTutor").asBoolean()).isFalse();
+        }
+    }
+
     @Test
     void 튜티는_자기_활동평가만_본다() {
         var s = endedSession(teamId);
