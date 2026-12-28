@@ -34,6 +34,7 @@ import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistrar;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.mysql.MySQLContainer;
@@ -109,6 +110,17 @@ public abstract class IntegrationTest {
     /** DATETIME 컬럼에 직접 넣을 UTC 시각 */
     protected static LocalDateTime utc(Instant instant) {
         return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    /** Redis 가 응답하지 않는 동안 할 일 */
+    protected static void withRedisDown(Runnable task) {
+        var docker = DockerClientFactory.instance().client();
+        docker.pauseContainerCmd(Config.REDIS.getContainerId()).exec();
+        try {
+            task.run();
+        } finally {
+            docker.unpauseContainerCmd(Config.REDIS.getContainerId()).exec();
+        }
     }
 
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -220,11 +232,23 @@ public abstract class IntegrationTest {
         }
     }
 
+    private static ApiDocs apiDocs;
+
+    private synchronized ApiDocs apiDocs() throws IOException, InterruptedException {
+        if (apiDocs == null) {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v3/api-docs")).build();
+            apiDocs = new ApiDocs(mapper.readTree(HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body()));
+        }
+        return apiDocs;
+    }
+
     protected Response send(HttpRequest request) {
         try {
             var res = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
             var json = res.headers().firstValue("Content-Type").orElse("").contains("json");
-            return new Response(res.statusCode(), res.body(), json ? mapper.readTree(res.body()) : mapper.createObjectNode());
+            var body = json ? mapper.readTree(res.body()) : mapper.createObjectNode();
+            if (json) apiDocs().check(request.method(), request.uri().getPath(), res.statusCode(), body);
+            return new Response(res.statusCode(), res.body(), body);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         } catch (InterruptedException e) {

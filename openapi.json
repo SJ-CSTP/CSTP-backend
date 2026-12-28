@@ -1,0 +1,3006 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "창의나눔튜터링 API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "security" : [ {
+    "bearer" : [ ]
+  } ],
+  "paths" : {
+    "/api/assignments/{assignmentId}" : {
+      "get" : {
+        "operationId" : "Assignment_getAssignment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "assignmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssignmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/assignments/{assignmentId}/submissions" : {
+      "get" : {
+        "operationId" : "Assignment_latestSubmissions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "assignmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubmissionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      },
+      "post" : {
+        "operationId" : "Assignment_submitFiles",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "assignmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "files" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/assignments/{assignmentId}/submissions/code" : {
+      "post" : {
+        "operationId" : "Assignment_submitCode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "assignmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/assignments/{assignmentId}/submissions/me" : {
+      "get" : {
+        "operationId" : "Assignment_mySubmissions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "assignmentId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SubmissionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/auth/login" : {
+      "post" : {
+        "operationId" : "Auth_login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/portal-verify" : {
+      "post" : {
+        "operationId" : "Auth_verifyPortal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PortalVerifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PortalVerifyResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/refresh" : {
+      "post" : {
+        "operationId" : "Auth_refresh",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefreshResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/signup" : {
+      "post" : {
+        "operationId" : "Auth_signup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/notifications" : {
+      "get" : {
+        "operationId" : "Notification_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/NotificationResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/notifications/{id}/read" : {
+      "post" : {
+        "operationId" : "Notification_read",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/places/favorites" : {
+      "get" : {
+        "operationId" : "FavoritePlace_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FavoritePlaceResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "favorite-place-controller" ]
+      },
+      "post" : {
+        "operationId" : "FavoritePlace_add",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FavoritePlaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FavoritePlaceResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "favorite-place-controller" ]
+      }
+    },
+    "/api/places/favorites/{id}" : {
+      "delete" : {
+        "operationId" : "FavoritePlace_remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "favorite-place-controller" ]
+      }
+    },
+    "/api/programs" : {
+      "get" : {
+        "operationId" : "Program_programs",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProgramResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "program-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}" : {
+      "delete" : {
+        "operationId" : "Session_delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      },
+      "get" : {
+        "operationId" : "Session_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/attendance" : {
+      "post" : {
+        "operationId" : "Session_attend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AttendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/attendances/{targetId}" : {
+      "delete" : {
+        "operationId" : "Session_removeAttendance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "targetId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      },
+      "put" : {
+        "operationId" : "Session_addAttendance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "targetId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/end" : {
+      "post" : {
+        "operationId" : "Session_end",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/end-time" : {
+      "patch" : {
+        "operationId" : "Session_changeEndTime",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EndTimeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/evidences" : {
+      "post" : {
+        "operationId" : "Evidence_add",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EvidenceRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvidenceResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "evidence-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/evidences/{evidenceId}" : {
+      "delete" : {
+        "operationId" : "Evidence_remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "evidenceId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "evidence-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/place" : {
+      "patch" : {
+        "operationId" : "Session_changePlace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/weekly-report" : {
+      "get" : {
+        "operationId" : "Report_getWeekly",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeeklyReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      },
+      "put" : {
+        "operationId" : "Report_saveWeekly",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WeeklyReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeeklyReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/weekly-report/docx" : {
+      "get" : {
+        "operationId" : "Report_weeklyDocx",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/weekly-report/reopen" : {
+      "post" : {
+        "operationId" : "Report_reopenWeekly",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeeklyReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/sessions/{sessionId}/weekly-report/submit" : {
+      "post" : {
+        "operationId" : "Report_submitWeekly",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeeklyReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/submissions/{submissionId}" : {
+      "get" : {
+        "operationId" : "Assignment_getSubmission",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/submissions/{submissionId}/grade" : {
+      "put" : {
+        "operationId" : "Assignment_grade",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GradeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/submissions/{submissionId}/rejudge" : {
+      "post" : {
+        "operationId" : "Assignment_rejudge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmissionResponse"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/teams" : {
+      "get" : {
+        "operationId" : "Team_list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TeamResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      },
+      "post" : {
+        "operationId" : "Team_create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTeamRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams/join" : {
+      "post" : {
+        "operationId" : "Team_join",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JoinRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams/{teamId}" : {
+      "get" : {
+        "operationId" : "Team_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/assignments" : {
+      "get" : {
+        "operationId" : "Assignment_listAssignments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssignmentResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      },
+      "post" : {
+        "operationId" : "Assignment_createAssignment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateAssignmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssignmentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "assignment-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/center-number" : {
+      "patch" : {
+        "operationId" : "Team_changeCenterNumber",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CenterNumberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/checklist/{key}" : {
+      "put" : {
+        "operationId" : "Dashboard_check",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "OT", "MID_SURVEY", "SHOWCASE", "RESULT_REPORT" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChecklistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/dashboard" : {
+      "get" : {
+        "operationId" : "Dashboard_get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/essay/docx" : {
+      "get" : {
+        "operationId" : "Report_essayDocx",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/invite-code" : {
+      "post" : {
+        "operationId" : "Team_renewInviteCode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/members/{membershipId}/{action}" : {
+      "post" : {
+        "operationId" : "Team_decide",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "membershipId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "action",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/result-report" : {
+      "get" : {
+        "operationId" : "Report_getResult",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/result-report/docx" : {
+      "get" : {
+        "operationId" : "Report_resultDocx",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "report-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/sessions" : {
+      "get" : {
+        "operationId" : "Session_list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SessionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      },
+      "post" : {
+        "operationId" : "Session_start",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/teams/{teamId}/track" : {
+      "patch" : {
+        "operationId" : "Team_changeTrack",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "teamId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TrackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/users/me" : {
+      "get" : {
+        "operationId" : "User_me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      },
+      "patch" : {
+        "operationId" : "User_update",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateMeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "Alert" : {
+        "type" : "object",
+        "properties" : {
+          "level" : {
+            "type" : "string",
+            "enum" : [ "INFO", "WARNING", "DANGER" ]
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "level", "message" ]
+      },
+      "AssignmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memoryLimitMb" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mySubmission" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/SubmissionSummary"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sessionId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "sessionNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "submissionCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "teamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testCases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TestCaseResponse"
+            }
+          },
+          "timeLimitMs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "CODE" ]
+          }
+        },
+        "required" : [ "createdAt", "description", "dueAt", "id", "maxScore", "memoryLimitMb", "mySubmission", "sessionId", "sessionNumber", "teamId", "testCases", "timeLimitMs", "title", "type" ]
+      },
+      "AssignmentStat" : {
+        "type" : "object",
+        "properties" : {
+          "assignmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "averageScoreRate" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "sessionNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "submissionRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assignmentId", "averageScoreRate", "sessionNumber", "submissionRate", "title" ]
+      },
+      "AttendRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AttendanceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "attendedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "attendedAt", "name", "userId" ]
+      },
+      "CenterNumberRequest" : {
+        "type" : "object",
+        "properties" : {
+          "centerTeamNumber" : {
+            "type" : "number"
+          }
+        }
+      },
+      "ChecklistItem" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "key" : {
+            "type" : "string",
+            "enum" : [ "OT", "MID_SURVEY", "SHOWCASE", "RESULT_REPORT" ]
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "done", "key", "label" ]
+      },
+      "ChecklistRequest" : {
+        "type" : "object",
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "done" ]
+      },
+      "CodeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "language" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "code", "language" ]
+      },
+      "CreateAssignmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "memoryLimitMb" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "testCases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TestCaseRequest"
+            }
+          },
+          "timeLimitMs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "CODE" ]
+          }
+        },
+        "required" : [ "description", "dueAt", "maxScore", "title", "type" ]
+      },
+      "CreateTeamRequest" : {
+        "type" : "object",
+        "properties" : {
+          "centerTeamNumber" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "program" : {
+            "type" : "string",
+            "enum" : [ "STUDENT_LEARNING", "FRESHMAN_SW" ]
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "track" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          }
+        },
+        "required" : [ "name", "program", "subject", "track" ]
+      },
+      "DashboardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Alert"
+            }
+          },
+          "checklist" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChecklistItem"
+            }
+          },
+          "criteria" : {
+            "$ref" : "#/components/schemas/Track"
+          },
+          "offlineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pendingWeeklyReports" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "program" : {
+            "type" : "string",
+            "enum" : [ "STUDENT_LEARNING", "FRESHMAN_SW" ]
+          },
+          "sessionCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "teamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "track" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          },
+          "validSessionCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "alerts", "checklist", "criteria", "offlineCount", "pendingWeeklyReports", "program", "sessionCount", "teamId", "totalMinutes", "track", "validSessionCount" ]
+      },
+      "EndTimeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "EvaluationInput" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "text", "userId" ]
+      },
+      "EvaluationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "editedByTutor" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationSource"
+            }
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "editedByTutor", "name", "sources", "text", "userId" ]
+      },
+      "EvaluationSource" : {
+        "type" : "object",
+        "properties" : {
+          "assignmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "maxScore" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "passed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "score" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "submitted" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MANUAL", "CODE" ]
+          }
+        },
+        "required" : [ "assignmentId", "comment", "maxScore", "score", "submitted", "title", "type" ]
+      },
+      "EvidenceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "image" : {
+            "type" : "string",
+            "format" : "binary"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "GROUP", "CONTENT" ]
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CAMERA", "SCREEN" ]
+          }
+        },
+        "required" : [ "image", "kind", "source" ]
+      },
+      "EvidenceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "capturedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "GROUP", "CONTENT" ]
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CAMERA", "SCREEN" ]
+          }
+        },
+        "required" : [ "capturedAt", "id", "imageUrl", "kind", "source" ]
+      },
+      "FavoritePlaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "building" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "detail" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "building" ]
+      },
+      "FavoritePlaceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "building" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "building", "detail", "id" ]
+      },
+      "FileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contentType", "id", "name", "url" ]
+      },
+      "GradeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "enum" : [ "OT", "MID_SURVEY", "SHOWCASE", "RESULT_REPORT" ]
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "label" ]
+      },
+      "JoinRequest" : {
+        "type" : "object",
+        "properties" : {
+          "inviteCode" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "inviteCode" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "loginId" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "loginId", "password" ]
+      },
+      "Member" : {
+        "type" : "object",
+        "properties" : {
+          "approvedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "membershipId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "TUTOR", "TUTEE" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          },
+          "studentId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "approvedAt", "membershipId", "name", "role", "status", "studentId", "userId" ]
+      },
+      "NotificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "link" : {
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "id", "link", "message", "read" ]
+      },
+      "Participant" : {
+        "type" : "object",
+        "properties" : {
+          "department" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "department", "name" ]
+      },
+      "Place" : {
+        "type" : "object",
+        "properties" : {
+          "building" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "detail" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "building", "detail" ]
+      },
+      "PlaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "OFFLINE", "ONLINE" ]
+          },
+          "onlineTool" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "place" : {
+            "$ref" : "#/components/schemas/Place"
+          }
+        },
+        "required" : [ "mode" ]
+      },
+      "PortalVerifyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "portalId" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "portalPassword" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "portalId", "portalPassword" ]
+      },
+      "PortalVerifyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "department" : {
+            "type" : "string"
+          },
+          "grade" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "studentId" : {
+            "type" : "string"
+          },
+          "verificationToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "department", "grade", "name", "studentId", "verificationToken" ]
+      },
+      "ProgramResponse" : {
+        "type" : "object",
+        "properties" : {
+          "checklist" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "program" : {
+            "type" : "string",
+            "enum" : [ "STUDENT_LEARNING", "FRESHMAN_SW" ]
+          },
+          "requiresTuteeEvaluation" : {
+            "type" : "boolean"
+          },
+          "tracks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Track"
+            }
+          }
+        },
+        "required" : [ "checklist", "label", "program", "requiresTuteeEvaluation", "tracks" ]
+      },
+      "RefreshRequest" : {
+        "type" : "object",
+        "properties" : {
+          "refreshToken" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RefreshResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "refreshToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessToken", "refreshToken" ]
+      },
+      "ResultReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "assignments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AssignmentStat"
+            }
+          },
+          "periodEnd" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "periodStart" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "program" : {
+            "type" : "string",
+            "enum" : [ "STUDENT_LEARNING", "FRESHMAN_SW" ]
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ResultRow"
+            }
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "teamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "teamName" : {
+            "type" : "string"
+          },
+          "totalMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSessions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "track" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          },
+          "tutees" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TuteeStat"
+            }
+          },
+          "tutorName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "assignments", "periodEnd", "periodStart", "program", "rows", "subject", "teamId", "teamName", "totalMinutes", "totalSessions", "track", "tutees", "tutorName" ]
+      },
+      "ResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "actualOutput" : {
+            "type" : "string"
+          },
+          "expectedOutput" : {
+            "type" : "string"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "input" : {
+            "type" : "string"
+          },
+          "memoryKb" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "testCaseId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timeMs" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "verdict" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "JUDGING", "ACCEPTED", "WRONG_ANSWER", "COMPILE_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED", "SYSTEM_ERROR" ]
+          }
+        },
+        "required" : [ "hidden", "memoryKb", "testCaseId", "timeMs", "verdict" ]
+      },
+      "ResultRow" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "learningMethod" : {
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "OFFLINE", "ONLINE" ]
+          },
+          "place" : {
+            "type" : "string"
+          },
+          "sessionNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "topic" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "durationMinutes", "endedAt", "learningMethod", "mode", "place", "sessionNumber", "startedAt", "topic" ]
+      },
+      "SessionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "attendanceCode" : {
+            "type" : "string"
+          },
+          "attendances" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttendanceResponse"
+            }
+          },
+          "durationMinutes" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "endedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "evidences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceResponse"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "OFFLINE", "ONLINE" ]
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "onlineTool" : {
+            "type" : [ "string", "null" ]
+          },
+          "place" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Place"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "IN_PROGRESS", "ENDED" ]
+          },
+          "teamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weeklyReportStatus" : {
+            "type" : "string",
+            "enum" : [ "NONE", "DRAFT", "SUBMITTED" ]
+          }
+        },
+        "required" : [ "attendances", "durationMinutes", "endedAt", "evidences", "id", "mode", "number", "onlineTool", "place", "startedAt", "status", "teamId", "weeklyReportStatus" ]
+      },
+      "SignupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "grade" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 6,
+            "minimum" : 1
+          },
+          "loginId" : {
+            "type" : "string",
+            "pattern" : "[a-z0-9_]{4,20}"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 2147483647,
+            "minLength" : 8
+          },
+          "verificationToken" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "loginId", "password", "verificationToken" ]
+      },
+      "SubmissionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "assignmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "compileMessage" : {
+            "type" : [ "string", "null" ]
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileResponse"
+            }
+          },
+          "graded" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "late" : {
+            "type" : "boolean"
+          },
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ResultResponse"
+            }
+          },
+          "score" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "userName" : {
+            "type" : "string"
+          },
+          "verdict" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PENDING", "JUDGING", "ACCEPTED", "WRONG_ANSWER", "COMPILE_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED", "SYSTEM_ERROR", null ]
+          }
+        },
+        "required" : [ "assignmentId", "code", "comment", "compileMessage", "files", "graded", "id", "late", "results", "score", "submittedAt", "userId", "userName", "verdict" ]
+      },
+      "SubmissionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "graded" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "late" : {
+            "type" : "boolean"
+          },
+          "score" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "verdict" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PENDING", "JUDGING", "ACCEPTED", "WRONG_ANSWER", "COMPILE_ERROR", "RUNTIME_ERROR", "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED", "SYSTEM_ERROR", null ]
+          }
+        },
+        "required" : [ "graded", "id", "late", "score", "submittedAt", "verdict" ]
+      },
+      "TeamResponse" : {
+        "type" : "object",
+        "properties" : {
+          "centerTeamNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inviteCode" : {
+            "type" : "string"
+          },
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Member"
+            }
+          },
+          "myRole" : {
+            "type" : "string",
+            "enum" : [ "TUTOR", "TUTEE" ]
+          },
+          "myStatus" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "program" : {
+            "type" : "string",
+            "enum" : [ "STUDENT_LEARNING", "FRESHMAN_SW" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "track" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          },
+          "trackHistory" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrackChange"
+            }
+          }
+        },
+        "required" : [ "centerTeamNumber", "createdAt", "id", "members", "myRole", "myStatus", "name", "program", "subject", "track", "trackHistory" ]
+      },
+      "TestCaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expectedOutput" : {
+            "type" : "string"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "input" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expectedOutput", "input" ]
+      },
+      "TestCaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "expectedOutput" : {
+            "type" : "string"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "input" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expectedOutput", "hidden", "id", "input" ]
+      },
+      "TokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "refreshToken" : {
+            "type" : "string"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserResponse"
+          }
+        },
+        "required" : [ "accessToken", "refreshToken", "user" ]
+      },
+      "Track" : {
+        "type" : "object",
+        "properties" : {
+          "minMinutesPerSession" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minOfflineSessions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSessions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minTotalMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "track" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          }
+        },
+        "required" : [ "minMinutesPerSession", "minOfflineSessions", "minSessions", "minTotalMinutes", "track" ]
+      },
+      "TrackChange" : {
+        "type" : "object",
+        "properties" : {
+          "changedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "from" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "CORE", "PLUS", null ]
+          },
+          "to" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          }
+        },
+        "required" : [ "changedAt", "from", "to" ]
+      },
+      "TrackRequest" : {
+        "type" : "object",
+        "properties" : {
+          "track" : {
+            "type" : "string",
+            "enum" : [ "CORE", "PLUS" ]
+          }
+        },
+        "required" : [ "track" ]
+      },
+      "TuteeStat" : {
+        "type" : "object",
+        "properties" : {
+          "absences" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "averageScoreRate" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "studentId" : {
+            "type" : "string"
+          },
+          "submissionRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "userId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "absences", "averageScoreRate", "name", "studentId", "submissionRate", "userId" ]
+      },
+      "UpdateMeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "grade" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 6,
+            "minimum" : 1
+          }
+        }
+      },
+      "UserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "department" : {
+            "type" : "string"
+          },
+          "grade" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "loginId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "studentId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "department", "grade", "id", "loginId", "name", "studentId" ]
+      },
+      "WeeklyReportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "achievements" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "content" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "learningMethod" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "nextPlan" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "suggestions" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "textbook" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "topic" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "tuteeEvaluations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationInput"
+            }
+          },
+          "tutorEvaluation" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        }
+      },
+      "WeeklyReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "absentees" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "achievements" : {
+            "type" : "string"
+          },
+          "attendees" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "author" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "evidences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceResponse"
+            }
+          },
+          "learningMethod" : {
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "OFFLINE", "ONLINE" ]
+          },
+          "nextPlan" : {
+            "type" : "string"
+          },
+          "onlineTool" : {
+            "type" : [ "string", "null" ]
+          },
+          "participants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Participant"
+            }
+          },
+          "place" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Place"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "program" : {
+            "type" : "string",
+            "enum" : [ "STUDENT_LEARNING", "FRESHMAN_SW" ]
+          },
+          "sessionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sessionNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NONE", "DRAFT", "SUBMITTED" ]
+          },
+          "suggestions" : {
+            "type" : "string"
+          },
+          "teamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "teamName" : {
+            "type" : "string"
+          },
+          "teamNumber" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "textbook" : {
+            "type" : "string"
+          },
+          "topic" : {
+            "type" : "string"
+          },
+          "tuteeEvaluations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluationResponse"
+            }
+          },
+          "tutorEvaluation" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "absentees", "achievements", "attendees", "author", "content", "date", "durationMinutes", "endedAt", "evidences", "learningMethod", "mode", "nextPlan", "onlineTool", "participants", "place", "program", "sessionId", "sessionNumber", "startedAt", "status", "suggestions", "teamId", "teamName", "teamNumber", "textbook", "topic", "tuteeEvaluations", "tutorEvaluation", "updatedAt" ]
+      }
+    },
+    "securitySchemes" : {
+      "bearer" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  }
+}

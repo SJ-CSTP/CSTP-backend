@@ -6,6 +6,8 @@ import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 
 import com.sjcstp.tutoring.common.ApiException;
+import com.sjcstp.tutoring.evidence.EvidenceRepository;
+import com.sjcstp.tutoring.evidence.EvidenceSource;
 import com.sjcstp.tutoring.evidence.EvidenceViews;
 import com.sjcstp.tutoring.reporting.ReportStatus;
 import com.sjcstp.tutoring.reporting.WeeklyReportRepository;
@@ -25,7 +27,9 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -38,12 +42,14 @@ class SessionService {
     private final SessionCorrectionRepository corrections;
     private final WeeklyReportRepository reports;
     private final EvidenceViews evidences;
+    private final EvidenceRepository evidenceRows;
     private final MembershipRepository memberships;
     private final TeamRepository teams;
     private final UserRepository users;
     private final TeamAccess access;
     private final SessionAccess sessionAccess;
     private final AttendanceCodeGuard codeGuard;
+    private final TransactionTemplate tx;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -79,6 +85,9 @@ class SessionService {
 
     public SessionResponse changePlace(long sessionId, PlaceRequest request, long userId) {
         var session = sessionAccess.lockEditable(sessionId, userId);
+        if (request.mode() == SessionMode.OFFLINE && evidenceRows.existsBySessionIdAndSource(sessionId, EvidenceSource.SCREEN)) {
+            throw ApiException.badRequest("SCREEN_ONLY_ONLINE", "화면 캡처 사진이 있어 대면으로 바꿀 수 없습니다. 사진을 다시 찍은 뒤 바꿔 주세요.");
+        }
         session.changePlace(request.mode(), request.place(), request.onlineTool());
         return view(session, true);
     }
@@ -92,16 +101,26 @@ class SessionService {
             throw ApiException.badRequest("INVALID_END_TIME", "종료 시각은 시작보다 뒤이고 지금 종료 시각보다 앞이어야 합니다.");
         }
         session.endAt(endedAt);
+        attendances.moveLateTo(sessionId, endedAt);
         record(session, userId, Type.END_TIME, Map.of("from", before.toString(), "to", endedAt.toString()));
         return view(session, true);
     }
 
+    /** 코드를 먼저 확인하고 나서 팀을 잠근다. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public SessionResponse attend(long sessionId, String code, long userId) {
-        var session = sessionAccess.lockAsTutee(sessionId, userId);
+        var before = requireInProgress(sessionAccess.asTutee(sessionId, userId));
+        codeGuard.check(sessionId, userId, before.getAttendanceCode().equals(code));
+        return tx.execute(status -> {
+            var session = requireInProgress(sessionAccess.lockAsTutee(sessionId, userId));
+            addAttendance(session, userId, clock.instant());
+            return view(session, false);
+        });
+    }
+
+    private static Session requireInProgress(Session session) {
         if (session.isEnded()) throw ApiException.conflict("SESSION_NOT_IN_PROGRESS", "진행 중인 회차가 아닙니다.");
-        codeGuard.check(sessionId, userId, session.getAttendanceCode().equals(code));
-        addAttendance(session, userId, clock.instant());
-        return view(session, false);
+        return session;
     }
 
     public SessionResponse addAttendance(long sessionId, long targetId, long userId) {

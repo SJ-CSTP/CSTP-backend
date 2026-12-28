@@ -43,10 +43,20 @@ public class SessionAccess {
         return session;
     }
 
+    Session asTutee(long sessionId, long userId) {
+        var session = sessions.findById(sessionId).orElseThrow(SessionAccess::notFound);
+        requireTutee(session.getTeamId(), userId);
+        return session;
+    }
+
     Session lockAsTutee(long sessionId, long userId) {
         var teamId = teamId(sessionId);
-        if (access.requireMember(teamId, userId).isTutor()) throw ApiException.badRequest("NOT_TUTEE", "튜티만 출석할 수 있습니다.");
+        requireTutee(teamId, userId);
         return lock(teamId, sessionId);
+    }
+
+    private void requireTutee(long teamId, long userId) {
+        if (access.requireMember(teamId, userId).isTutor()) throw ApiException.badRequest("NOT_TUTEE", "튜티만 출석할 수 있습니다.");
     }
 
     public void requireNotSubmitted(long sessionId) {

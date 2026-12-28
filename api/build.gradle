@@ -34,4 +34,11 @@ tasks.named('bootRun') {
     workingDir = rootDir
 }
 
+tasks.named('test') {
+    // openapi.json 과 비교하는 테스트가 레포 루트를 안다
+    systemProperty 'openapi.file', rootProject.file('openapi.json').path
+    systemProperty 'openapi.update', System.getProperty('openapi.update', 'false')
+    inputs.files(rootProject.file('openapi.json'))
+}
+
 tasks.named('jar') { enabled = false }

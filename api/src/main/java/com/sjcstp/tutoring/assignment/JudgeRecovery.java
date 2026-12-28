@@ -1,11 +1,13 @@
 package com.sjcstp.tutoring.assignment;
 
+import com.sjcstp.tutoring.assignment.SubmissionRepository.Waiting;
 import com.sjcstp.tutoring.judge.queue.JudgeQueues;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.ScanOptions;
@@ -38,7 +40,7 @@ class JudgeRecovery {
     void run() {
         var running = submissions.findRunning().stream()
                 .filter(s -> s.getStartedAt().plus(MARGIN).plusMillis(s.getLimitMs()).isBefore(clock.instant())).toList();
-        var waiting = submissions.findWaitingSince(clock.instant().minus(LOST_AFTER));
+        var waiting = mayHaveLostJob() ? submissions.findWaitingSince(clock.instant().minus(LOST_AFTER)) : List.<Waiting>of();
         if (running.isEmpty() && waiting.isEmpty()) return;
 
         // 요청은 큐, 워커, 이벤트 순서로만 옮겨 가므로 같은 순서로 읽으면 놓치지 않는다
@@ -48,28 +50,43 @@ class JudgeRecovery {
         for (var s : waiting) if (!queued.contains(s.getJobId()) && !events.contains(s.getJobId())) resend(s.getId(), s.getJobId());
     }
 
+    /**
+     * 큐가 대기 중인 제출보다 짧을 때만 본문을 읽는다. 본문에는 코드와 테스트케이스가 있어 밀릴 때마다 읽으면 무겁다.
+     * 버려질 옛 요청이 섞여 큐가 길어 보이면 그것이 빠진 뒤에 알아챈다.
+     */
+    private boolean mayHaveLostJob() {
+        var pending = submissions.countByVerdict(Verdict.PENDING);
+        return pending > 0 && redis.opsForList().size(JudgeQueues.JOBS) < pending;
+    }
+
     private void retry(long submissionId, String jobId) {
-        tx.executeWithoutResult(status -> {
-            var s = submissions.findByIdForUpdate(submissionId).orElseThrow();
-            if (s.getVerdict() != Verdict.JUDGING || !s.getJobId().equals(jobId)) return;
+        resendIf(submissionId, jobId, Verdict.JUDGING, s -> {
             if (s.getAttempts() >= MAX_ATTEMPTS) {
                 log.error("채점이 {}번 멈춰 채점 오류로 끝냄: submissionId={}", MAX_ATTEMPTS, submissionId);
                 s.finishJudge(Verdict.SYSTEM_ERROR, null, null, clock.instant());
-                return;
+                return false;
             }
             log.warn("멈춘 채점을 다시 넣음: submissionId={}, 시도={}", submissionId, s.getAttempts());
             s.retryJudge();
-            dispatcher.sendAfterCommit(s);
+            return true;
         });
     }
 
     private void resend(long submissionId, String jobId) {
-        tx.executeWithoutResult(status -> {
-            var s = submissions.findByIdForUpdate(submissionId).orElseThrow();
-            if (s.getVerdict() != Verdict.PENDING || !s.getJobId().equals(jobId)) return;
+        resendIf(submissionId, jobId, Verdict.PENDING, s -> {
             log.warn("큐에서 사라진 채점 요청을 다시 넣음: submissionId={}", submissionId);
-            dispatcher.sendAfterCommit(s);
+            return true;
         });
+    }
+
+    /** 그 사이 상태가 바뀌지 않았으면 change 를 하고, true 면 큐에 다시 넣는다. */
+    private void resendIf(long submissionId, String jobId, Verdict expected, Predicate<Submission> change) {
+        var request = tx.execute(status -> {
+            var s = submissions.findByIdForUpdate(submissionId).orElseThrow();
+            if (s.getVerdict() != expected || !s.getJobId().equals(jobId)) return null;
+            return change.test(s) ? dispatcher.prepare(s) : null;
+        });
+        if (request != null) dispatcher.send(request);
     }
 
     private Set<String> queuedJobs() {

@@ -4,6 +4,8 @@ import com.sjcstp.tutoring.assignment.AssignmentDtos.CodeRequest;
 import com.sjcstp.tutoring.assignment.AssignmentDtos.GradeRequest;
 import com.sjcstp.tutoring.assignment.AssignmentDtos.SubmissionResponse;
 import com.sjcstp.tutoring.common.ApiException;
+import com.sjcstp.tutoring.common.RateLimiter;
+import com.sjcstp.tutoring.config.AppProperties;
 import com.sjcstp.tutoring.storage.StorageService;
 import com.sjcstp.tutoring.team.Membership;
 import com.sjcstp.tutoring.team.MembershipRepository;
@@ -15,6 +17,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +41,8 @@ class SubmissionService {
     private final MembershipRepository memberships;
     private final UserRepository users;
     private final StorageService storage;
+    private final RateLimiter limiter;
+    private final AppProperties properties;
     private final TransactionTemplate tx;
     private final Clock clock;
 
@@ -73,23 +78,35 @@ class SubmissionService {
         }
     }
 
-    @Transactional
-    public SubmissionResponse submitCode(long assignmentId, CodeRequest request, long userId) {
+    SubmissionResponse submitCode(long assignmentId, CodeRequest request, long userId) {
         var assignment = access.asSubmitter(assignmentId, AssignmentType.CODE, userId);
         if (!request.language().equals("C")) throw ApiException.validation("C 언어만 제출할 수 있습니다.");
         if (request.code().getBytes(StandardCharsets.UTF_8).length > MAX_CODE_BYTES) {
             throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "CODE_TOO_LARGE", "코드는 64KB 이하만 제출할 수 있습니다.");
         }
-        var saved = submissions.save(Submission.ofCode(assignment, users.findById(userId).orElseThrow(),
-                request.language(), request.code(), clock.instant()));
-        judge.sendAfterCommit(saved);
-        return views.one(saved);
+        limiter.checkIfAvailable("submit", String.valueOf(userId), properties.rateLimit().submitPerUser(), properties.rateLimit().window());
+        var now = clock.instant();
+        return judge(() -> submissions.save(Submission.ofCode(assignment, users.findById(userId).orElseThrow(), request.language(), request.code(), now)));
     }
 
+    private record Queued(SubmissionResponse response, JudgeDispatcher.Request request) {}
+
+    /** 제출을 저장하고, 저장이 끝난 뒤에 채점을 요청한다. */
+    private SubmissionResponse judge(Supplier<Submission> save) {
+        var queued = tx.execute(status -> {
+            var saved = save.get();
+            return new Queued(views.one(saved), judge.prepare(saved));
+        });
+        judge.send(queued.request());
+        return queued.response();
+    }
+
+    /** 케이스별 입출력은 화면이 펼쳐 보이는 최신 제출에만 넣는다. */
     @Transactional(readOnly = true)
     public List<SubmissionResponse> mine(long assignmentId, long userId) {
         access.asMember(assignmentId, userId);
-        return views.all(assignmentId, submissions.findByAssignmentIdAndUserIdOrderBySubmittedAtDescIdDesc(assignmentId, userId));
+        var mine = submissions.findByAssignmentIdAndUserIdOrderBySubmittedAtDescIdDesc(assignmentId, userId);
+        return views.all(assignmentId, mine, mine.stream().limit(1).toList());
     }
 
     /** 승인된 튜티마다 최신 제출 하나. 참여한 순서대로 */
@@ -122,16 +139,18 @@ class SubmissionService {
         return views.one(submission);
     }
 
-    @Transactional
-    public SubmissionResponse rejudge(long submissionId, long userId) {
+    SubmissionResponse rejudge(long submissionId, long userId) {
+        return judge(() -> reopen(submissionId, userId));
+    }
+
+    private Submission reopen(long submissionId, long userId) {
         var submission = submissions.findByIdForUpdate(submissionId).orElseThrow(SubmissionService::notFound);
         access.asOwnerOrTutor(submission, userId, "본인 제출만 다시 채점할 수 있습니다.");
         if (submission.getVerdict() != Verdict.SYSTEM_ERROR) {
             throw ApiException.conflict("NOT_REJUDGEABLE", "채점 오류가 난 제출만 다시 채점할 수 있습니다.");
         }
         submission.requestJudge(clock.instant());
-        judge.sendAfterCommit(submission);
-        return views.one(submission);
+        return submission;
     }
 
     private void put(Upload u) {

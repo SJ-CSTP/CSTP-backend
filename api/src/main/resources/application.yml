@@ -20,6 +20,11 @@ spring:
         jdbc.time_zone: UTC
         type.prefer_native_enum_types: false
         default_batch_fetch_size: 100
+  data:
+    redis:
+      # 응답이 없을 때 요청이 오래 멈추지 않게. 채점 이벤트를 기다리는 시간(1초)보다 길어야 한다
+      timeout: 3s
+      connect-timeout: 2s
   servlet:
     multipart:
       max-file-size: 20MB
@@ -43,6 +48,7 @@ management:
       percentiles-histogram:
         http.server.requests: true
 springdoc:
+  writer-with-order-by-keys: true
   default-produces-media-type: application/json
   swagger-ui:
     path: /swagger-ui.html
@@ -77,3 +83,4 @@ app:
     window: 1m
     login: { per-id: 10, per-ip: 60 }
     portal: { per-id: 5, per-ip: 30 }
+    submit-per-user: 10

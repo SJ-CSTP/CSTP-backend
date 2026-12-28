@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class AssignmentDtos {
     record TestCaseRequest(
@@ -40,7 +41,7 @@ final class AssignmentDtos {
         }
     }
 
-    record SubmissionSummary(long id, Instant submittedAt, boolean late, Verdict verdict, Integer score, boolean graded) {
+    record SubmissionSummary(long id, Instant submittedAt, boolean late, @Nullable Verdict verdict, @Nullable Integer score, boolean graded) {
         static SubmissionSummary from(Submission s) {
             return new SubmissionSummary(s.getId(), s.getSubmittedAt(), s.isLate(), s.getVerdict(), s.getScore(), s.isGraded());
         }
@@ -48,27 +49,27 @@ final class AssignmentDtos {
 
     /** submissionCount 는 튜터에게만 있다. 튜티의 testCases 에는 숨김 케이스가 없다. */
     record AssignmentResponse(
-            long id, long teamId, Long sessionId, Integer sessionNumber, String title, String description, AssignmentType type,
+            long id, long teamId, @Nullable Long sessionId, @Nullable Integer sessionNumber, String title, String description, AssignmentType type,
             Instant dueAt, int maxScore, int timeLimitMs, int memoryLimitMb, List<TestCaseResponse> testCases, Instant createdAt,
-            SubmissionSummary mySubmission, @JsonInclude(JsonInclude.Include.NON_NULL) Integer submissionCount) {}
+            @Nullable SubmissionSummary mySubmission, @JsonInclude(JsonInclude.Include.NON_NULL) Integer submissionCount) {}
 
     record CodeRequest(@NotBlank(message = "언어를 보내 주세요.") String language, @NotBlank(message = "코드를 입력해 주세요.") String code) {}
 
-    record GradeRequest(Integer score, @Size(max = 5000, message = "코멘트는 5000자까지입니다.") String comment) {}
+    record GradeRequest(Integer score, @Size(max = 1000, message = "코멘트는 1000자까지입니다.") String comment) {}
 
     record FileResponse(long id, String name, String contentType, String url) {}
 
-    /** 숨김 케이스면 입력과 출력 세 칸이 아예 없다. */
+    /** 숨김 케이스와, 내 제출 목록의 옛 제출에는 입력과 출력 세 칸이 아예 없다. */
     record ResultResponse(
-            long testCaseId, boolean hidden, Verdict verdict, Integer timeMs, Integer memoryKb,
+            long testCaseId, boolean hidden, Verdict verdict, @Nullable Integer timeMs, @Nullable Integer memoryKb,
             @JsonInclude(JsonInclude.Include.NON_NULL) String input,
             @JsonInclude(JsonInclude.Include.NON_NULL) String expectedOutput,
             @JsonInclude(JsonInclude.Include.NON_NULL) String actualOutput) {}
 
     record SubmissionResponse(
             long id, long assignmentId, long userId, String userName, Instant submittedAt, boolean late,
-            Verdict verdict, Integer score, boolean graded, List<FileResponse> files, String code, String compileMessage,
-            List<ResultResponse> results, String comment) {}
+            @Nullable Verdict verdict, @Nullable Integer score, boolean graded, List<FileResponse> files, @Nullable String code, @Nullable String compileMessage,
+            List<ResultResponse> results, @Nullable String comment) {}
 
     private AssignmentDtos() {}
 }

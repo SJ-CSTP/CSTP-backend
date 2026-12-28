@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class SessionDtos {
     /** 회차 시작과 장소 수정이 같은 모양이다. */
@@ -30,8 +31,8 @@ final class SessionDtos {
 
     /** attendanceCode 는 튜터에게만, 진행 중일 때만 있다. */
     record SessionResponse(
-            long id, long teamId, int number, SessionStatus status, SessionMode mode, Place place, String onlineTool,
-            Instant startedAt, Instant endedAt, Integer durationMinutes,
+            long id, long teamId, int number, SessionStatus status, SessionMode mode, @Nullable Place place, @Nullable String onlineTool,
+            Instant startedAt, @Nullable Instant endedAt, @Nullable Integer durationMinutes,
             @JsonInclude(JsonInclude.Include.NON_NULL) String attendanceCode,
             List<AttendanceResponse> attendances, List<EvidenceResponse> evidences, ReportStatus weeklyReportStatus) {}
 

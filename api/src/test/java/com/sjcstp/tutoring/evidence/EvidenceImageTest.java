@@ -13,7 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class EvidenceImageTest {
-    private static final List<String> LINES = List.of("2027.03.10(수) 10:00", "고양이 1회차");
+    private static final List<String> LINES = List.of("2027.03.10(수) 10:00", "고양이");
     private final EvidenceImage image;
 
     EvidenceImageTest() throws Exception {
@@ -72,6 +72,6 @@ class EvidenceImageTest {
 
     @Test
     void 긴_팀명과_이모지도_그린다() {
-        assertThat(image.process(TestImages.jpeg(), List.of("가".repeat(40) + "😀 12회차"))).isNotEmpty();
+        assertThat(image.process(TestImages.jpeg(), List.of("가".repeat(40) + "😀"))).isNotEmpty();
     }
 }
